@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08080c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Bellas TV</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+ VOICE: the TV app, in your pocket — dark, cinematic, calm
+ IDEA: a remote control for your list: find it, tap +, it's on the TV
+ PICTURE: posters carry the page; big Top 10 numbers
+ COLOUR and TYPE: charcoal ground, amber accent, Inter
+ LAYOUT: one column, bottom tab bar, sheet for a title
+*/
+:root{--bg:#08080c;--card:#15151d;--line:rgba(255,255,255,.08);--text:#f6f3ee;--muted:rgba(246,243,238,.62);--faint:rgba(246,243,238,.38);--accent:#ffc56b;--accent2:#ff8a4c;--on:#1a0f05;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit}
+a{color:var(--accent)}
+.wrap{max-width:720px;margin:0 auto;padding:calc(14px + var(--safe-t)) 18px calc(96px + var(--safe-b))}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:6px 0 14px}
+.brand{display:flex;align-items:center;font-weight:800;font-size:22px;letter-spacing:-.3px}
+.mark{width:28px;height:28px;border-radius:8px;margin-right:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));position:relative;flex:none}
+.mark:after{content:"";position:absolute;left:11px;top:8px;border-left:9px solid var(--on);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.icon-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.06)}
+.icon-btn svg{width:22px;height:22px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.6px;margin:8px 0 6px;text-wrap:balance}
+h2{font-size:20px;letter-spacing:-.2px;margin:26px 0 12px}
+p{margin:0 0 12px;color:var(--muted)}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:14px;background:rgba(255,255,255,.1);font-weight:700}
+.btn svg{width:22px;height:22px;flex:none}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on)}
+.btn.block{width:100%}
+.btn:focus-visible,.chip:focus-visible,.add:focus-visible,.tab:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.field{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:0 16px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.err{color:#ff8a7a}
+/* search */
+.searchbar{position:sticky;top:0;z-index:5;padding:8px 0 12px;background:linear-gradient(var(--bg) 80%,transparent)}
+.searchbar .field{padding-left:46px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23999' stroke-width='2.4'%3E%3Ccircle cx='8.5' cy='8.5' r='6.5'/%3E%3Cpath d='m13.5 13.5 5 5'/%3E%3C/svg%3E") 16px 50%/20px no-repeat}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.chip{min-height:38px;padding:0 14px;border-radius:20px;background:rgba(255,255,255,.07);font-size:14px;font-weight:600}
+.chip.on{background:var(--accent);color:var(--on)}
+/* rows of results */
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:14px;padding:8px;border-radius:16px;background:rgba(255,255,255,.03)}
+.item .thumb{width:62px;height:93px;border-radius:10px;background:#222 center/cover;flex:none;display:grid;place-items:center;font-size:11px;font-weight:700;text-align:center;padding:4px;color:var(--faint)}
+.item .txt{flex:1}
+.item .t{font-weight:700;line-height:1.25}
+.item .s{font-size:14px;color:var(--muted);margin-top:2px}
+.item .logos{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.logo{width:24px;height:24px;border-radius:6px;background:#333 center/cover;flex:none}
+.add{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.08);transition:transform .15s,background .15s}
+.add svg{width:22px;height:22px}
+.add.on{background:var(--accent);color:var(--on)}
+.add:active{transform:scale(.9)}
+/* top 10 strip */
+.strip{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:0 -18px;padding-left:18px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.rank{position:relative;flex:none;width:150px;height:170px;scroll-snap-align:start}
+.rank.two{width:176px}
+.rank .num{position:absolute;left:-2px;bottom:-14px;font-size:132px;font-weight:800;line-height:1;letter-spacing:-10px;color:var(--bg);-webkit-text-stroke:2.5px rgba(246,243,238,.45)}
+.rank .p{position:absolute;right:0;top:0;width:110px;height:165px;border-radius:12px;background:#222 center/cover;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.rank .badge{position:absolute;right:6px;bottom:6px}
+/* title sheet */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+.sheet.open{transform:none;visibility:visible}
+.hero{position:relative;height:300px;background:#111 center/cover}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg) 4%,rgba(8,8,12,.35) 55%,rgba(8,8,12,.55))}
+.hero .close{position:absolute;top:calc(12px + var(--safe-t));right:14px;z-index:2;background:rgba(0,0,0,.55)}
+.sheet .body{max-width:720px;margin:-80px auto 0;position:relative;z-index:2;padding:0 18px calc(40px + var(--safe-b))}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--muted);font-size:14px;margin:4px 0 14px}
+.meta .star{color:var(--accent);font-weight:700}
+.where{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}
+.where .w{display:flex;align-items:center;gap:12px;font-weight:600}
+.where .w .logo{width:34px;height:34px;border-radius:9px}
+.where .w span{color:var(--muted);font-weight:500;font-size:14px}
+/* bottom tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;background:rgba(12,12,18,.94);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+.tab{flex:1;max-width:180px;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--faint)}
+.tab svg{width:24px;height:24px}
+.tab.on{color:var(--accent)}
+.count{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:var(--on);font-size:12px;font-weight:800;text-align:center;margin-left:6px;vertical-align:2px}
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translate(-50%,20px);opacity:0;z-index:30;background:#1d1d27;border:1px solid var(--line);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;transition:.25s;pointer-events:none;width:max-content;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.empty{padding:40px 10px;text-align:center;color:var(--muted)}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid rgba(255,255,255,.12);border-top-color:var(--accent);animation:sp .8s linear infinite;margin:40px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+ol.steps{padding-left:22px;color:var(--muted);margin:0 0 16px} ol.steps li{margin-bottom:6px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="mark"></span>Bellas TV</div>
+    <button class="icon-btn" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+  <main id="view"></main>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button class="tab" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-t="Home"></span></button>
+  <button class="tab" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span data-t="Search"></span></button>
+  <button class="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg><span data-t="My List"></span></button>
+</nav>
+
+<section class="sheet" id="sheet" aria-modal="true" role="dialog"></section>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ---------------- storage + language ---------------- */
+const S = {
+  get(k, d) { try { const v = localStorage.getItem("btv." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("btv." + k, JSON.stringify(v)); } catch (e) {} }
+};
+const NO = {
+  "Home":"Hjem","Search":"Søk","My List":"Min liste","Settings":"Innstillinger",
+  "Welcome":"Velkommen","Manage what's on My List on the TV from your phone.":"Styr Min liste på TV-en fra telefonen.",
+  "Step 1: your TMDB key":"Steg 1: TMDB-nøkkelen din",
+  "Open themoviedb.org → Settings → API and copy the short API Key. It's only saved on this phone.":"Åpne themoviedb.org → Settings → API og kopier den korte API-nøkkelen. Den lagres bare på denne telefonen.",
+  "Paste API key":"Lim inn API-nøkkel","Save key":"Lagre nøkkel","That key wasn't accepted.":"Nøkkelen ble ikke godtatt.",
+  "Step 2: sign in":"Steg 2: logg inn",
+  "Sign in to TMDB with the same account you connected on the TV. You'll come straight back here.":"Logg inn på TMDB med samme konto som du koblet til på TV-en. Du kommer rett tilbake hit etterpå.",
+  "Sign in with TMDB":"Logg inn med TMDB","Signing in…":"Logger inn …","Sign-in was cancelled.":"Innloggingen ble avbrutt.",
+  "Couldn't sign in. Try again.":"Kunne ikke logge inn. Prøv igjen.",
+  "Top 10 in {0}":"Topp 10 i {0}","Top 10 worldwide":"Topp 10 i verden","New to stream":"Nytt å strømme",
+  "Films and series":"Filmer og serier","Films":"Filmer","Series":"Serier","Film":"Film","Serie":"Serie",
+  "Search films, series or actors":"Søk etter filmer, serier eller skuespillere",
+  "Nothing found.":"Fant ingenting.","Couldn't reach TMDB. Check your connection.":"Fikk ikke kontakt med TMDB. Sjekk internettforbindelsen.",
+  "Added to My List":"Lagt til i Min liste","Removed from My List":"Fjernet fra Min liste","Couldn't update the list.":"Kunne ikke oppdatere listen.",
+  "Your list is empty. Search for something and tap + to add it.":"Listen er tom. Søk etter noe og trykk + for å legge det til.",
+  "Shows up on the TV within a minute.":"Vises på TV-en innen ett minutt.",
+  "Where to watch in {0}":"Hvor du kan se i {0}","Not streaming in {0} right now.":"Strømmes ikke i {0} akkurat nå.",
+  "Included":"Inkludert","Free":"Gratis","With ads":"Med reklame","Rent":"Lei","Buy":"Kjøp",
+  "Add to My List":"Legg til i Min liste","In My List":"I Min liste",
+  "Language":"Språk","Country":"Land","Signed in as {0}":"Logget inn som {0}","Sign out":"Logg ut","Change key":"Bytt nøkkel","Done":"Ferdig",
+  "season":"sesong","seasons":"sesonger","Recent":"Nylige søk"
+};
+const lang = () => S.get("lang", "no");
+const T = (s, ...a) => { let o = lang() === "no" && NO[s] !== undefined ? NO[s] : s; a.forEach((v, i) => o = o.split("{" + i + "}").join(v)); return o; };
+const tmdbLang = () => lang() === "no" ? "nb-NO" : "en-US";
+const REGIONS = { NO: ["Norway","Norge"], SE: ["Sweden","Sverige"], DK: ["Denmark","Danmark"], FI: ["Finland","Finland"], GB: ["United Kingdom","Storbritannia"], US: ["United States","USA"], DE: ["Germany","Tyskland"] };
+const region = () => S.get("region", "NO");
+const regionName = () => (REGIONS[region()] || [region(), region()])[lang() === "no" ? 1 : 0];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const $ = id => document.getElementById(id);
+
+/* ---------------- TMDB ---------------- */
+const API = "https://api.themoviedb.org/3", IMG = "https://image.tmdb.org/t/p/";
+const key = () => S.get("key", "");
+const cache = {};
+async function tm(method, path, params = {}, body) {
+  const k = key(), v4 = k.length > 40;
+  const p = Object.assign({}, params);
+  delete p.nocache;
+  if (!v4) p.api_key = k;
+  if (method === "GET" && !p.language) p.language = tmdbLang();
+  const url = API + path + "?" + new URLSearchParams(p).toString();
+  if (method === "GET" && !params.nocache && cache[url]) return cache[url];
+  const headers = { accept: "application/json", "Content-Type": "application/json;charset=utf-8" };
+  if (v4) headers.Authorization = "Bearer " + k;
+  const pr = fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined }).then(async r => {
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.status_message || "http " + r.status); e.status = r.status; throw e; }
+    return j;
+  });
+  if (method === "GET") { cache[url] = pr; pr.catch(() => delete cache[url]); }
+  return pr;
+}
+const norm = (r, t) => {
+  const type = r.media_type || t, date = r.release_date || r.first_air_date || "";
+  return { id: r.id, type, title: r.title || r.name || "", orig: r.original_title || r.original_name || "", year: date.slice(0, 4), date,
+    rating: r.vote_average ? Math.round(r.vote_average * 10) / 10 : null, votes: r.vote_count || 0, pop: r.popularity || 0,
+    overview: r.overview || "", poster: r.poster_path ? IMG + "w185" + r.poster_path : null, backdrop: r.backdrop_path ? IMG + "w780" + r.backdrop_path : null };
+};
+const listOf = (j, t) => (j.results || []).filter(r => (r.media_type || t) === "movie" || (r.media_type || t) === "tv").map(r => norm(r, t));
+
+/* session + watchlist */
+const sess = () => S.get("session", null);
+let myList = S.get("list", []);
+const keyOf = it => it.type + ":" + it.id;
+const inList = it => myList.some(x => keyOf(x) === keyOf(it));
+
+async function loadList() {
+  const s = sess(); if (!s) return;
+  async function all(kind, type) {
+    let out = [], page = 1, total = 1;
+    do {
+      const j = await tm("GET", `/account/${s.account}/watchlist/${kind}`, { session_id: s.id, page, sort_by: "created_at.desc", nocache: 1 });
+      out = out.concat(listOf(j, type)); total = Math.min(j.total_pages || 1, 10); page++;
+    } while (page <= total);
+    return out;
+  }
+  try {
+    const [m, t] = await Promise.all([all("movies", "movie"), all("tv", "tv")]);
+    const out = []; for (let i = 0; i < Math.max(m.length, t.length); i++) { if (t[i]) out.push(t[i]); if (m[i]) out.push(m[i]); }
+    myList = out; S.set("list", out);
+    paintCount();
+    if (tab === "list") render();
+  } catch (e) {
+    if (e.status === 401) { S.set("session", null); render(); }
+  }
+}
+
+async function toggle(it, btn) {
+  const s = sess(); if (!s) return;
+  const adding = !inList(it);
+  const before = myList.slice();
+  myList = adding ? [it].concat(myList) : myList.filter(x => keyOf(x) !== keyOf(it));
+  S.set("list", myList); paintCount(); paintAdds();
+  toast(adding ? T("Added to My List") : T("Removed from My List"), T("Shows up on the TV within a minute."));
+  try {
+    await tm("POST", `/account/${s.account}/watchlist`, { session_id: s.id }, { media_type: it.type, media_id: it.id, watchlist: adding });
+  } catch (e) {
+    myList = before; S.set("list", myList); paintCount(); paintAdds();
+    toast(T("Couldn't update the list."));
+  }
+}
+
+/* sign-in: TMDB sends you back here with ?request_token=…&approved=true */
+async function signIn() {
+  const j = await tm("GET", "/authentication/token/new", { nocache: 1 });
+  const back = location.origin + location.pathname;
+  location.href = "https://www.themoviedb.org/authenticate/" + j.request_token + "?redirect_to=" + encodeURIComponent(back);
+}
+async function finishSignIn() {
+  const q = new URLSearchParams(location.search);
+  const tok = q.get("request_token");
+  if (!tok) return null;
+  history.replaceState(null, "", location.pathname);
+  if (q.get("denied") || q.get("approved") !== "true") return T("Sign-in was cancelled.");
+  try {
+    const j = await tm("POST", "/authentication/session/new", {}, { request_token: tok });
+    const a = await tm("GET", "/account", { session_id: j.session_id, nocache: 1 });
+    S.set("session", { id: j.session_id, account: a.id, username: a.username || a.name || "" });
+    return null;
+  } catch (e) { return T("Couldn't sign in. Try again."); }
+}
+
+/* search ranking: popular, well-known titles first */
+const simp = s => String(s || "").toLowerCase().replace(/[^a-z0-9æøåäöüé ]+/g, " ").replace(/\s+/g, " ").trim();
+function rank(items, q) {
+  const nq = simp(q);
+  items.forEach(it => {
+    let best = 0;
+    [it.title, it.orig].forEach(t => { t = simp(t); if (!t) return;
+      const tier = t === nq ? 3 : t.startsWith(nq) ? 2.2 : (" " + t).includes(" " + nq) ? 1.6 : t.includes(nq) ? 1 : 0;
+      best = Math.max(best, tier); });
+    if (it.viaPerson) best = Math.max(best, 1.6);
+    it.score = best * 1.3 + Math.log10(it.pop + 1) + 0.8 * Math.log10(it.votes + 1);
+  });
+  return items.sort((a, b) => b.score - a.score);
+}
+async function search(q) {
+  const [a, b] = await Promise.all([tm("GET", "/search/multi", { query: q, include_adult: "false", page: 1 }), tm("GET", "/search/multi", { query: q, include_adult: "false", page: 2 }).catch(() => ({}))]);
+  const out = [], seen = {};
+  [a, b].forEach(j => (j.results || []).forEach(x => {
+    const person = x.media_type === "person";
+    (person ? x.known_for || [] : [x]).forEach(y => {
+      if ((y.media_type !== "movie" && y.media_type !== "tv") || seen[y.media_type + y.id]) return;
+      seen[y.media_type + y.id] = 1;
+      const it = norm(y); it.viaPerson = person;
+      if (it.poster || it.pop > 2) out.push(it);
+    });
+  }));
+  return rank(out, q);
+}
+
+/* ---------------- UI helpers ---------------- */
+let toastT;
+function toast(msg, sub) {
+  const t = $("toast"); t.innerHTML = esc(msg) + (sub ? '<div class="faint" style="font-size:13px;font-weight:500">' + esc(sub) + "</div>" : "");
+  t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600);
+}
+const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const items = {};   // id -> item, for click handlers
+const reg = it => { items[keyOf(it)] = it; return keyOf(it); };
+const sub = it => [it.type === "tv" ? T("Serie") : T("Film"), it.year, it.rating ? "★ " + (lang() === "no" ? String(it.rating.toFixed(1)).replace(".", ",") : it.rating.toFixed(1)) : ""].filter(Boolean).join(" · ");
+function addBtn(it) {
+  const on = inList(it);
+  return `<button class="add${on ? " on" : ""}" data-add="${esc(reg(it))}" aria-label="${esc(on ? T("In My List") : T("Add to My List"))}" aria-pressed="${on}">${on ? CHECK : PLUS}</button>`;
+}
+function row(it) {
+  return `<div class="item"><button class="thumb" data-open="${esc(reg(it))}" style="${it.poster ? `background-image:url('${esc(it.poster)}')` : ""}" aria-label="${esc(it.title)}">${it.poster ? "" : esc(it.title)}</button>
+    <div class="txt" data-open="${esc(keyOf(it))}"><div class="t">${esc(it.title)}</div><div class="s">${esc(sub(it))}</div><div class="logos" data-logos="${esc(keyOf(it))}"></div></div>${addBtn(it)}</div>`;
+}
+function strip(list) {
+  return `<div class="strip">${list.slice(0, 10).map((it, i) => `<button class="rank${i >= 9 ? " two" : ""}" data-open="${esc(reg(it))}" aria-label="${i + 1}. ${esc(it.title)}"><span class="num">${i + 1}</span><span class="p" style="${it.poster ? `background-image:url('${esc(it.poster)}')` : ""}"></span></button>`).join("")}</div>`;
+}
+function paintAdds() {
+  document.querySelectorAll("[data-add]").forEach(b => {
+    const it = items[b.dataset.add]; if (!it) return;
+    const on = inList(it);
+    b.classList.toggle("on", on); b.innerHTML = on ? CHECK : PLUS; b.setAttribute("aria-pressed", on);
+    if (b.classList.contains("btn")) b.innerHTML = (on ? CHECK : PLUS) + " " + esc(on ? T("In My List") : T("Add to My List"));
+  });
+}
+function paintCount() {
+  const lt = document.querySelector('[data-tab="list"] span');
+  lt.innerHTML = esc(T("My List")) + (myList.length ? `<span class="count">${myList.length}</span>` : "");
+}
+
+/* ---------------- views ---------------- */
+let tab = S.get("tab", "home"), query = "", searchSeq = 0;
+const view = $("view");
+
+function setupView(errMsg) {
+  const hasKey = !!key();
+  view.innerHTML = `<h1>${esc(T("Welcome"))}</h1><p>${esc(T("Manage what's on My List on the TV from your phone."))}</p>
+  <div class="card" style="margin-top:18px">
+    <h2 style="margin-top:0">${esc(T("Step 1: your TMDB key"))}</h2>
+    <p>${esc(T("Open themoviedb.org → Settings → API and copy the short API Key. It's only saved on this phone."))} <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a></p>
+    <form id="keyform" style="display:flex;gap:10px;flex-wrap:wrap"><input class="field" id="keyin" style="flex:1 1 220px" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(T("Paste API key"))}" value="${esc(key())}"><button class="btn${hasKey ? "" : " primary"}">${esc(T("Save key"))}</button></form>
+    <p id="keyerr" class="err" style="margin:10px 0 0"></p>
+  </div>
+  <div class="card" style="margin-top:14px;${hasKey ? "" : "opacity:.45"}">
+    <h2 style="margin-top:0">${esc(T("Step 2: sign in"))}</h2>
+    <p>${esc(T("Sign in to TMDB with the same account you connected on the TV. You'll come straight back here."))}</p>
+    <button class="btn primary block" id="signin" ${hasKey ? "" : "disabled"}>${esc(T("Sign in with TMDB"))}</button>
+    <p class="err" style="margin:10px 0 0">${esc(errMsg || "")}</p>
+  </div>`;
+  $("keyform").onsubmit = async e => {
+    e.preventDefault();
+    const v = $("keyin").value.trim(); if (!v) return;
+    const old = key(); S.set("key", v);
+    try { await tm("GET", "/configuration", { nocache: 1 }); setupView(); }
+    catch (err) { S.set("key", old); $("keyerr").textContent = T("That key wasn't accepted."); }
+  };
+  if (hasKey) $("signin").onclick = () => { $("signin").textContent = T("Signing in…"); signIn().catch(() => setupView(T("Couldn't sign in. Try again."))); };
+}
+
+async function homeView() {
+  view.innerHTML = `<h2 style="margin-top:4px">${esc(T("Top 10 in {0}", regionName()))}</h2><div id="t1"><div class="spin"></div></div>
+  <h2>${esc(T("Top 10 worldwide"))}</h2><div id="t2"><div class="spin"></div></div>
+  <h2>${esc(T("New to stream"))}</h2><div id="t3" class="list"><div class="spin"></div></div>`;
+  const today = new Date().toISOString().slice(0, 10);
+  const p = { watch_region: region(), with_watch_monetization_types: "flatrate|free|ads", sort_by: "popularity.desc", "vote_count.gte": 30 };
+  try {
+    const [tv, mv] = await Promise.all([tm("GET", "/discover/tv", p), tm("GET", "/discover/movie", p)]);
+    $("t1").innerHTML = strip(listOf(tv, "tv").concat(listOf(mv, "movie")).filter(x => x.poster).sort((a, b) => b.pop - a.pop));
+  } catch (e) { $("t1").innerHTML = `<p class="err">${esc(T("Couldn't reach TMDB. Check your connection."))}</p>`; }
+  try { $("t2").innerHTML = strip(listOf(await tm("GET", "/trending/all/day")).filter(x => x.poster)); } catch (e) { $("t2").innerHTML = ""; }
+  try {
+    const d = new Date(); d.setDate(d.getDate() - 120);
+    const [a, b] = await Promise.all([
+      tm("GET", "/discover/movie", Object.assign({}, p, { "primary_release_date.gte": d.toISOString().slice(0, 10), "primary_release_date.lte": today })),
+      tm("GET", "/discover/tv", Object.assign({}, p, { "air_date.gte": new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), "air_date.lte": today }))]);
+    const mix = []; const A = listOf(a, "movie"), B = listOf(b, "tv");
+    for (let i = 0; i < 6; i++) { if (B[i]) mix.push(B[i]); if (A[i]) mix.push(A[i]); }
+    $("t3").innerHTML = mix.map(row).join("");
+  } catch (e) { $("t3").innerHTML = ""; }
+}
+
+function searchView() {
+  const recent = S.get("recent", []);
+  view.innerHTML = `<div class="searchbar"><input class="field" id="q" type="search" enterkeyhint="search" placeholder="${esc(T("Search films, series or actors"))}" value="${esc(query)}" autocomplete="off"></div>
+  <div id="recent">${!query && recent.length ? `<div class="faint" style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin:4px 0 8px">${esc(T("Recent"))}</div><div class="chips">${recent.map(r => `<button class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join("")}</div>` : ""}</div>
+  <div id="res" class="list"></div>`;
+  const q = $("q");
+  let t;
+  q.oninput = () => { query = q.value; clearTimeout(t); t = setTimeout(runSearch, 350); $("recent").innerHTML = ""; };
+  q.onkeydown = e => { if (e.key === "Enter") { q.blur(); saveRecent(); } };
+  if (query) runSearch(); else setTimeout(() => q.focus(), 50);
+}
+function saveRecent() { const v = query.trim(); if (!v) return; S.set("recent", [v].concat(S.get("recent", []).filter(x => x.toLowerCase() !== v.toLowerCase())).slice(0, 8)); }
+async function runSearch() {
+  const seq = ++searchSeq, q = query.trim(), res = $("res");
+  if (!res) return;
+  if (!q) { res.innerHTML = ""; return; }
+  res.innerHTML = '<div class="spin"></div>';
+  try {
+    const list = await search(q);
+    if (seq !== searchSeq || !$("res")) return;
+    res.innerHTML = list.length ? list.slice(0, 30).map(row).join("") : `<div class="empty">${esc(T("Nothing found."))}</div>`;
+    list.slice(0, 12).forEach(addLogos);
+  } catch (e) { if (seq === searchSeq) res.innerHTML = `<div class="empty err">${esc(T("Couldn't reach TMDB. Check your connection."))}</div>`; }
+}
+
+async function providers(it) {
+  const j = await tm("GET", `/${it.type}/${it.id}/watch/providers`);
+  const b = (j.results || {})[region()] || {};
+  const out = [], seen = {};
+  [["flatrate", "Included"], ["free", "Free"], ["ads", "With ads"], ["rent", "Rent"], ["buy", "Buy"]].forEach(([k, label]) =>
+    (b[k] || []).sort((x, y) => x.display_priority - y.display_priority).forEach(p => {
+      if (seen[p.provider_name]) return; seen[p.provider_name] = 1;
+      out.push({ name: p.provider_name, logo: p.logo_path ? IMG + "w92" + p.logo_path : null, label, stream: k === "flatrate" || k === "free" || k === "ads" });
+    }));
+  return out;
+}
+async function addLogos(it) {
+  try {
+    const ps = (await providers(it)).filter(p => p.stream).slice(0, 5);
+    const box = document.querySelector(`[data-logos="${CSS.escape(keyOf(it))}"]`);
+    if (box) box.innerHTML = ps.map(p => `<span class="logo" title="${esc(p.name)}" style="${p.logo ? `background-image:url('${esc(p.logo)}')` : ""}"></span>`).join("");
+  } catch (e) {}
+}
+
+function listView() {
+  view.innerHTML = `<h1>${esc(T("My List"))}</h1>` + (myList.length
+    ? `<div class="list">${myList.map(row).join("")}</div>`
+    : `<div class="empty">${esc(T("Your list is empty. Search for something and tap + to add it."))}</div>`);
+}
+
+async function openSheet(it) {
+  const sh = $("sheet");
+  sh.innerHTML = `<div class="hero" style="${it.backdrop ? `background-image:url('${esc(it.backdrop)}')` : ""}"><button class="icon-btn close" id="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="body"><h1>${esc(it.title)}</h1><div class="meta" id="meta">${esc(sub(it))}</div>
+  <button class="btn ${inList(it) ? "" : "primary"} block" data-add="${esc(reg(it))}">${inList(it) ? CHECK : PLUS} ${esc(inList(it) ? T("In My List") : T("Add to My List"))}</button>
+  <p style="margin-top:18px;color:rgba(246,243,238,.85)" id="ov">${esc(it.overview)}</p>
+  <h2>${esc(T("Where to watch in {0}", regionName()))}</h2><div class="where" id="where"><div class="spin" style="margin:10px 0"></div></div></div>`;
+  sh.classList.add("open"); sh.scrollTop = 0;
+  document.body.style.overflow = "hidden";
+  $("close").onclick = closeSheet;
+  history.pushState({ sheet: 1 }, "");
+  try {
+    const d = await tm("GET", `/${it.type}/${it.id}`);
+    const extra = [];
+    if (it.type === "movie" && d.runtime) extra.push(Math.floor(d.runtime / 60) + (lang() === "no" ? " t " : "h ") + (d.runtime % 60) + (lang() === "no" ? " min" : "m"));
+    if (it.type === "tv" && d.number_of_seasons) extra.push(d.number_of_seasons + " " + T(d.number_of_seasons === 1 ? "season" : "seasons"));
+    if (d.genres) extra.push(d.genres.slice(0, 3).map(g => g.name).join(", "));
+    $("meta").textContent = [sub(it)].concat(extra).join(" · ");
+    if (!it.overview && d.overview) $("ov").textContent = d.overview;
+    if (!d.overview && !it.overview && tmdbLang() !== "en-US") { const en = await tm("GET", `/${it.type}/${it.id}`, { language: "en-US" }); $("ov").textContent = en.overview || ""; }
+  } catch (e) {}
+  try {
+    const ps = await providers(it);
+    $("where").innerHTML = ps.length ? ps.map(p => `<div class="w"><span class="logo" style="${p.logo ? `background-image:url('${esc(p.logo)}')` : ""}"></span>${esc(p.name)} <span>${esc(T(p.label))}</span></div>`).join("")
+      : `<p>${esc(T("Not streaming in {0} right now.", regionName()))}</p>`;
+  } catch (e) { $("where").innerHTML = ""; }
+}
+function closeSheet(fromPop) {
+  const sh = $("sheet"); if (!sh.classList.contains("open")) return;
+  sh.classList.remove("open"); document.body.style.overflow = "";
+  if (fromPop !== true && history.state && history.state.sheet) history.back();
+}
+window.addEventListener("popstate", () => closeSheet(true));
+
+function settingsView() {
+  const s = sess();
+  view.innerHTML = `<h1>${esc(T("Settings"))}</h1>
+  <h2>${esc(T("Language"))}</h2><div class="chips">${[["no", "Norsk"], ["en", "English"]].map(([k, n]) => `<button class="chip${lang() === k ? " on" : ""}" data-lang="${k}">${n}</button>`).join("")}</div>
+  <h2>${esc(T("Country"))}</h2><div class="chips">${Object.keys(REGIONS).map(k => `<button class="chip${region() === k ? " on" : ""}" data-region="${k}">${esc(REGIONS[k][lang() === "no" ? 1 : 0])}</button>`).join("")}</div>
+  <h2>TMDB</h2><p>${s ? esc(T("Signed in as {0}", s.username)) : ""}</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="signout">${esc(T("Sign out"))}</button><button class="btn" id="chkey">${esc(T("Change key"))}</button></div>
+  <p class="faint" style="font-size:13px;margin-top:28px">This product uses the TMDB API but is not endorsed or certified by TMDB. Where-to-watch data by JustWatch.</p>
+  <button class="btn primary block" id="done" style="margin-top:14px">${esc(T("Done"))}</button>`;
+  view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { S.set("lang", b.dataset.lang); for (const k in cache) delete cache[k]; applyLang(); settingsView(); });
+  view.querySelectorAll("[data-region]").forEach(b => b.onclick = () => { S.set("region", b.dataset.region); settingsView(); });
+  $("signout").onclick = () => { const s2 = sess(); if (s2) tm("DELETE", "/authentication/session", {}, { session_id: s2.id }).catch(() => {}); S.set("session", null); S.set("list", []); myList = []; render(); };
+  $("chkey").onclick = () => { S.set("session", null); setupView(); };
+  $("done").onclick = () => render();
+}
+
+function applyLang() {
+  document.documentElement.lang = lang() === "no" ? "nb" : "en";
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = T(e.dataset.t));
+  $("gear").setAttribute("aria-label", T("Settings"));
+  paintCount();
+}
+
+function render() {
+  applyLang();
+  const ready = key() && sess();
+  $("tabs").classList.toggle("hidden", !ready);
+  if (!ready) return setupView();
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  window.scrollTo(0, 0);
+  if (tab === "search") searchView(); else if (tab === "list") listView(); else homeView();
+}
+
+/* one click handler for the whole page */
+document.addEventListener("click", e => {
+  const add = e.target.closest("[data-add]");
+  if (add) { const it = items[add.dataset.add]; if (it) toggle(it, add); return; }
+  const open = e.target.closest("[data-open]");
+  if (open) { const it = items[open.dataset.open]; if (it) { if (tab === "search") saveRecent(); openSheet(it); } return; }
+  const tb = e.target.closest("[data-tab]");
+  if (tb) { tab = tb.dataset.tab; S.set("tab", tab); render(); if (tab === "list") loadList(); return; }
+  const chip = e.target.closest("[data-q]");
+  if (chip) { query = chip.dataset.q; searchView(); return; }
+  if (e.target.closest("#gear")) { if (key() && sess()) settingsView(); else setupView(); }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden && sess()) loadList(); });
+
+(async () => {
+  const err = await finishSignIn();
+  if (err) { render(); setupView(err); return; }
+  render();
+  if (sess()) loadList();
+})();
+}
+</script>
+</body>
+</html>
