@@ -170,7 +170,7 @@ var TmdbSync = (function () {
   function loadSeen() {
     var a = acct();
     if (!a || !a.list) return Promise.resolve(seenMap());
-    var map = {};
+    var map = {}, prev = seenMap();
     function page(n) {
       return v4("GET", "/list/" + a.list + qs({ page: n }), null, a.access).then(function (j) {
         var comments = j.comments || {};
@@ -178,8 +178,9 @@ var TmdbSync = (function () {
           var type = r.media_type, k = type + ":" + r.id;
           var c = comments[k] !== undefined ? comments[k] : r.comment;
           var en = decode(type, c);
-          en.title = r.title || r.name || "";
-          en.poster = r.poster_path || null;
+          var was = prev[k] || {};
+          en.title = r.title || r.name || was.title || "";
+          en.poster = r.poster_path || was.poster || null;
           en.backdrop = r.backdrop_path || null;
           en.date = r.release_date || r.first_air_date || "";
           map[k] = en;

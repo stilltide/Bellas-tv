@@ -236,7 +236,8 @@ const NO = {
   "Seen up to season {0}":"Sett t.o.m. sesong {0}","Seen up to season {0}, episode {1}":"Sett t.o.m. sesong {0}, episode {1}","All seen":"Alt sett",
   "+ My List":"+ Min liste","Import {0} series":"Importer {0} serier","Importing {0} of {1}…":"Importerer {0} av {1} …",
   "Done! {0} series imported.":"Ferdig! {0} serier er importert.","{0} couldn't be saved — try again.":"{0} kunne ikke lagres – prøv igjen.",
-  "Import again":"Importer på nytt","Your line: {0}":"Din linje: {0}"
+  "Import again":"Importer på nytt",
+  "{0} titles marked as seen":"{0} titler er merket som sett","Nothing is marked as seen yet.":"Ingenting er merket som sett ennå.","Your line: {0}":"Din linje: {0}"
 };
 const lang = () => S.get("lang", "no");
 const T = (s, ...a) => { let o = lang() === "no" && NO[s] !== undefined ? NO[s] : s; a.forEach((v, i) => o = o.split("{" + i + "}").join(v)); return o; };
@@ -726,14 +727,51 @@ async function addLogos(it) {
   } catch (e) {}
 }
 
+// everything in the seen list (also series that aren't on My List), with progress
+function seenItems() {
+  const sm = Sync.seenMap();
+  return Object.keys(sm).map(k => {
+    const [type, id] = k.split(":"), en = sm[k];
+    return { id: +id, type, title: en.title || "?", posterPath: en.poster, poster: en.poster ? IMG + "w185" + en.poster : null,
+      date: en.date || "", year: (en.date || "").slice(0, 4), rating: null, overview: "", backdrop: en.backdrop ? IMG + "w780" + en.backdrop : null };
+  }).sort((a, b) => a.title.localeCompare(b.title, "nb"));
+}
+function progressText(it) {
+  if (it.type !== "tv") return T("Seen");
+  const en = Sync.getSeen("tv", it.id);
+  if (!en) return "";
+  if (en.all) return T("All seen");
+  const ss = Object.keys(en.eps).map(Number).sort((a, b) => a - b);
+  if (!ss.length) return "";
+  const last = ss[ss.length - 1], eps = en.eps[last];
+  return T("Seen up to season {0}, episode {1}", last, Math.max.apply(null, eps));
+}
+function seenRow(it) {
+  return `<div class="item"><button class="thumb" data-open="${esc(reg(it))}" style="${it.poster ? `background-image:url('${esc(it.poster)}')` : ""}" aria-label="${esc(it.title)}">${it.poster ? "" : esc(it.title)}</button>
+    <div class="txt" data-open="${esc(keyOf(it))}"><div class="t">${esc(it.title)}</div><div class="s">${esc([it.type === "tv" ? T("Serie") : T("Film"), it.year].filter(Boolean).join(" · "))}</div><div class="s" style="color:var(--accent)">✓ ${esc(progressText(it))}</div></div>${addBtn(it)}</div>`;
+}
+
 function listView() {
+  if (listFilter === "seen") {
+    const all = seenItems();
+    view.innerHTML = `<h1>${esc(T("My List"))}</h1>${listChips()}` + (all.length
+      ? `<p class="faint" style="font-size:14px">${esc(T("{0} titles marked as seen", all.length))}</p><div class="list">${all.map(seenRow).join("")}</div>`
+      : `<div class="empty">${esc(T("Nothing is marked as seen yet."))}</div>`);
+    bindChips();
+    return;
+  }
   const seenIt = it => Sync.isSeen(it.type, it.id);
-  const shown = myList.filter(it => listFilter === "all" || (listFilter === "seen" ? seenIt(it) : !seenIt(it)));
-  view.innerHTML = `<h1>${esc(T("My List"))}</h1>` + (Sync.signedIn() && myList.length ? `<div class="seg">${[["all", "All"], ["unseen", "Not seen"], ["seen", "Seen"]].map(([k, l]) => `<button class="chip${listFilter === k ? " on" : ""}" data-filter="${k}">${esc(T(l))}</button>`).join("")}</div>` : "") + (shown.length
+  const shown = myList.filter(it => listFilter === "all" || !seenIt(it));
+  view.innerHTML = `<h1>${esc(T("My List"))}</h1>${listChips()}` + (shown.length
     ? `<div class="list">${shown.map(row).join("")}</div>`
     : `<div class="empty">${esc(T("Your list is empty. Search for something and tap + to add it."))}</div>`);
-  view.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { listFilter = b.dataset.filter; listView(); });
+  bindChips();
 }
+function listChips() {
+  if (!Sync.signedIn()) return "";
+  return `<div class="seg">${[["all", "My List "], ["unseen", "Not seen"], ["seen", "Seen"]].map(([k, l]) => `<button class="chip${listFilter === k ? " on" : ""}" data-filter="${k}">${esc(T(l))}${k === "seen" ? " (" + Object.keys(Sync.seenMap()).length + ")" : ""}</button>`).join("")}</div>`;
+}
+function bindChips() { view.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { listFilter = b.dataset.filter; listView(); }); }
 
 /* ---------------- title sheet: details, seen, score, episodes ---------------- */
 const sheetOpen = () => $("sheet").classList.contains("open");
