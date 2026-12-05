@@ -341,7 +341,7 @@ var TmdbSync = (function () {
     startLogin: startLogin, finishLogin: finishLogin, logout: logout,
     watchlist: watchlist, setWatchlist: setWatchlist,
     loadSeen: loadSeen, seenMap: seenMap, getSeen: getSeen, isSeen: isSeen, episodeSeen: episodeSeen, seenCount: seenCount,
-    setMovieSeen: setMovieSeen, setShowSeen: setShowSeen, setEpisodes: setEpisodes,
+    setMovieSeen: setMovieSeen, setShowSeen: setShowSeen, setEpisodes: setEpisodes, putSeen: putSeen,
     loadRatings: loadRatings, getScore: getScore, setScore: setScore,
     checkNew: checkNew, encode: encode, decode: decode, LIST_NAME: LIST_NAME
   };

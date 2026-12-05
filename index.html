@@ -134,6 +134,17 @@ ol.steps{padding-left:22px;color:var(--muted);margin:0 0 16px} ol.steps li{margi
 .note span{font-size:14px;color:var(--muted)}
 .note.unread b:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
 .seg{display:flex;gap:6px;margin:0 0 14px}
+.imp{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;background:rgba(255,255,255,.04)}
+.imp .thumb{width:46px;height:69px;border-radius:8px;background:#222 center/cover;flex:none}
+.imp .it{flex:1}
+.imp .it b{display:block;line-height:1.25}
+.imp .it span{display:block;font-size:13px;color:var(--muted)}
+.imp .it em{display:block;font-style:normal;font-size:13px;color:var(--accent);margin-top:2px}
+.imp .it small{display:block;font-size:12px;color:var(--faint)}
+.imp.off{opacity:.4}
+.imp .swap{font-size:13px;font-weight:700;color:var(--accent);padding:6px 0}
+.banner{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:rgba(255,197,107,.12);border:1px solid rgba(255,197,107,.35);margin:4px 0 6px}
+.banner p{margin:0;color:var(--text);flex:1;font-size:15px}
 </style>
 </head>
 <body>
@@ -218,7 +229,14 @@ const NO = {
   "Notifications are on while the app is open. For background checks, add Bellas TV to your home screen and open it from there.":"Varsler er på mens appen er åpen. For sjekker i bakgrunnen: legg Bellas TV til på startskjermen og åpne den derfra.",
   "Notifications are blocked in your browser settings.":"Varsler er blokkert i nettleserinnstillingene.",
   "This browser can't show notifications.":"Denne nettleseren kan ikke vise varsler.",
-  "{0} new episodes or seasons":"{0} nye episoder eller sesonger"
+  "{0} new episodes or seasons":"{0} nye episoder eller sesonger",
+  "Import Bella's list":"Importer Bellas liste","Your watch history is ready to import ({0} series).":"Seerhistorikken din er klar til import ({0} serier).","Review":"Se over",
+  "Check that each line matched the right series. Tap a series to try the next match, or untick it to skip it.":"Sjekk at hver linje fant riktig serie. Trykk på en serie for å prøve neste treff, eller fjern haken for å hoppe over den.",
+  "Finding the series…":"Finner seriene …","Not found":"Ikke funnet","Next match":"Neste treff",
+  "Seen up to season {0}":"Sett t.o.m. sesong {0}","Seen up to season {0}, episode {1}":"Sett t.o.m. sesong {0}, episode {1}","All seen":"Alt sett",
+  "+ My List":"+ Min liste","Import {0} series":"Importer {0} serier","Importing {0} of {1}…":"Importerer {0} av {1} …",
+  "Done! {0} series imported.":"Ferdig! {0} serier er importert.","{0} couldn't be saved — try again.":"{0} kunne ikke lagres – prøv igjen.",
+  "Import again":"Importer på nytt","Your line: {0}":"Din linje: {0}"
 };
 const lang = () => S.get("lang", "no");
 const T = (s, ...a) => { let o = lang() === "no" && NO[s] !== undefined ? NO[s] : s; a.forEach((v, i) => o = o.split("{" + i + "}").join(v)); return o; };
@@ -464,6 +482,152 @@ async function enableNotifs(out) {
     : T("Notifications are on while the app is open. For background checks, add Bellas TV to your home screen and open it from there.");
 }
 
+/* ---------------- one-time import of Bella's watch history ----------------
+   seen: number = seasons 1..N seen ; "all" = everything aired ; [s, e] = up to season s episode e
+   list: also add to My List (follow for new episodes/seasons) */
+const IMPORT = [
+  { q: "Attack on Titan", y: 2013, line: "Attack on titan", list: true },
+  { q: "Norges tøffeste", line: "Norges tøffeste nrk", list: true },
+  { q: "Norske talenter", line: "Norske talenter", list: true },
+  { q: "Kongens befalingsmenn", line: "Kongens befaler", list: true },
+  { q: "Forræder", line: "Forræder", list: true },
+  { q: "Kompani Lauritzen", line: "Kompani lauritzen", list: true },
+  { q: "Hver gang vi møtes", line: "Hver gang vi møtes", list: true },
+  { q: "Alle mot 1", line: "Alle mot 1", list: true },
+  { q: "The Voice - Norges beste stemme", alt: "The Voice Norge", line: "The Voice", list: true },
+  { q: "Suits LA", y: 2025, line: "Suits LA?", list: true },
+  { q: "Heated Rivalry", y: 2025, line: "Heated rivalry - sett ses 1 hbo", seen: 1 },
+  { q: "House of the Dragon", y: 2022, line: "House of the Dragon - hbo - sett ses", seen: "all" },
+  { q: "Paradise", y: 2025, line: "Paradise - sett ses 2 - Disney", seen: 2 },
+  { q: "All's Fair", y: 2025, line: "Alls fair- hbo - sett des 1", seen: 1 },
+  { q: "The Pitt", y: 2025, line: "The Pitt - hbo - sett ses 2", seen: 2 },
+  { q: "The Rookie", y: 2018, line: "The Rookie - sett ses 8 tv2", seen: 8 },
+  { q: "The Last of Us", y: 2023, line: "Last of us - sett ses 2 - hbo", seen: 2 },
+  { q: "Squid Game", y: 2021, line: "Squid game - sett ses 3 - netflix", seen: 3 },
+  { q: "Fallout", y: 2024, line: "Fallout - sett ses 1 - prime NY", seen: 1, list: true },
+  { q: "Gen V", y: 2023, line: "Gen V - sett ses 1 ferdig (prime) NY", seen: 1, list: true },
+  { q: "The Boys", y: 2019, line: "The Boys - sett ses 3 ferdig (prime) NY", seen: 3, list: true },
+  { q: "MasterChef", y: 2010, line: "Masterchef - sett ses 13 viaplay", seen: 13 },
+  { q: "Ginny & Georgia", y: 2021, line: "Ginny & Georgia, sett ses 3 ferdig", seen: 3 },
+  { q: "The Lincoln Lawyer", y: 2022, line: "Lincoln lawyer, sett ses 4 ferdig, netflix", seen: 4 },
+  { q: "Bridgerton", y: 2020, line: "Bridgerton, sett ses 4 ferdig, netflix", seen: 4 },
+  { q: "Pørni", y: 2024, line: "Pørni, ses 3 sett ferdig NY netflix", seen: 3, list: true },
+  { q: "Snowpiercer", y: 2020, line: "Snowpiercer, sett ses 3 ferdig NY", seen: 3, list: true },
+  { q: "Fire Country", y: 2022, line: "Fire country, sett ses 4 ferdig tv2", seen: 4 },
+  { q: "The Kardashians", y: 2022, line: "Kardashians, sett ses 7 ferdig", seen: 7 },
+  { q: "Sweet Magnolias", y: 2020, line: "Sweet magnolias, sett ses 3 ferdig, NY netflix", seen: 3, list: true },
+  { q: "The Good Doctor", y: 2017, line: "The good doctor, sett ses 6 ferdig NY", seen: 6, list: true },
+  { q: "Chicago Med", y: 2015, line: "Chicago med, sett ses 11 viaplay", seen: 11 },
+  { q: "Chicago Fire", y: 2012, line: "Chicago fire, sett ses 15 viaplay", seen: 15 },
+  { q: "Chicago P.D.", y: 2014, line: "Chicago pd, sett ses 13 viaplay", seen: 13 },
+  { q: "Grey's Anatomy", y: 2005, line: "Greys, sett ses 19 ferdig", seen: 19 },
+  { q: "Virgin River", y: 2019, line: "Virgin River, sett ses 5 ep 12 NY netflix", seen: [5, 12], list: true },
+  { q: "Sullivan's Crossing", y: 2023, line: "Sullivans crossing, sett ses 4 ferdig tv2", seen: 4 },
+  { q: "S.W.A.T.", y: 2017, line: "SWAT, ses 6 sett ferdig NY", seen: 6, list: true },
+  { q: "Call the Midwife", y: 2012, line: "Call the midwife, ses 8 sett ferdig NY viaplay", seen: 8, list: true },
+  { q: "Godfather of Harlem", y: 2019, line: "Godfather of Harlem, sett ses 1 ferdig NY", seen: 1, list: true },
+  { q: "Devils", y: 2020, line: "Devils, sett ses 1", seen: 1 },
+  { q: "I Will Find You", line: "I will find you - netflix", list: true },
+  { q: "Outlander", y: 2014, line: "Outlander - sett ses 8 - DONE", seen: "all" },
+  { q: "DNA", y: 2019, line: "DNA - sett ses2 - DONE", seen: "all" },
+  { q: "The Handmaid's Tale", y: 2017, line: "The Handmaids tale - Done", seen: "all" },
+  { q: "The Resident", y: 2018, line: "The Resident - DONE", seen: "all" },
+  { q: "SEAL Team", y: 2017, line: "Seal team - DONE", seen: "all" },
+  { q: "Station 19", y: 2018, line: "Station 19, sett ses 7 ferdig - DONE", seen: "all" },
+  { q: "Homeland", y: 2011, line: "Homeland - DONE", seen: "all" },
+  { q: "A Discovery of Witches", y: 2018, line: "A dicovery of witches, sett ses 3 ferdig - DONE", seen: "all" },
+  { q: "Rådebank", y: 2021, line: "Rådebank, sett ses 3 ferdig DONE", seen: "all" },
+  { q: "New Amsterdam", y: 2018, line: "New Amsterdam, sett ses 5 DONE", seen: "all" },
+  { q: "This Is Us", y: 2016, line: "This is us, sett ses 6 DONE", seen: "all" },
+  { q: "A Million Little Things", y: 2018, line: "A million little things, sett ses 5 ferdig DONE", seen: "all" }
+];
+const IMPORT_VERSION = 1;
+const importDone = () => S.get("importDone", 0) >= IMPORT_VERSION;
+
+// find candidate series for one line: exact name and the right start year first
+async function findShow(row) {
+  const look = async (q, y) => listOf(await tm("GET", "/search/tv", Object.assign({ query: q }, y ? { first_air_date_year: y } : {})), "tv");
+  let res = await look(row.q, row.y).catch(() => []);
+  if (!res.length && row.y) res = await look(row.q).catch(() => []);
+  if (!res.length && row.alt) res = await look(row.alt).catch(() => []);
+  const nq = simp(row.q);
+  res.forEach(r => {
+    const t = simp(r.title), o = simp(r.orig);
+    r.m = (t === nq || o === nq ? 3 : t.startsWith(nq) || o.startsWith(nq) ? 1.5 : 0) + (row.y && r.year == row.y ? 2 : 0) + Math.log10(r.pop + 1) + 0.5 * Math.log10(r.votes + 1);
+  });
+  return res.sort((a, b) => b.m - a.m).slice(0, 6);
+}
+const seenText = row => row.seen === "all" ? T("All seen") : Array.isArray(row.seen) ? T("Seen up to season {0}, episode {1}", row.seen[0], row.seen[1]) : row.seen ? T("Seen up to season {0}", row.seen) : "";
+
+let importRows = null;
+async function importView() {
+  document.querySelectorAll(".tab").forEach(b => b.classList.remove("on"));
+  view.innerHTML = `<h1>${esc(T("Import Bella's list"))}</h1><p>${esc(T("Check that each line matched the right series. Tap a series to try the next match, or untick it to skip it."))}</p><div id="implist" class="list"><p>${esc(T("Finding the series…"))}</p><div class="spin"></div></div>`;
+  if (!importRows) {
+    importRows = IMPORT.map(r => Object.assign({ on: true, pick: 0, cands: [] }, r));
+    let i = 0;
+    const next = async () => { while (i < importRows.length) { const r = importRows[i++]; r.cands = await findShow(r).catch(() => []); if (!r.cands.length) r.on = false; } };
+    await Promise.all([next(), next(), next(), next()]);
+  }
+  paintImport();
+}
+function paintImport() {
+  const box = $("implist"); if (!box) return;
+  const n = importRows.filter(r => r.on && r.cands.length).length;
+  box.innerHTML = importRows.map((r, i) => {
+    const c = r.cands[r.pick];
+    const what = [seenText(r), r.list ? T("+ My List") : ""].filter(Boolean).join(" · ");
+    return `<div class="imp${r.on && c ? "" : " off"}">
+      <span class="thumb" style="${c && c.poster ? `background-image:url('${esc(c.poster)}')` : ""}"></span>
+      <button class="it" data-swap="${i}" style="text-align:left"><b>${esc(c ? c.title : r.q)}</b><span>${c ? esc((c.year || "?") + (c.orig && c.orig !== c.title ? " · " + c.orig : "")) : esc(T("Not found"))}</span><em>${esc(what)}</em><small>${esc(T("Your line: {0}", r.line))}</small>${r.cands.length > 1 ? `<span class="swap">${esc(T("Next match"))} (${r.pick + 1}/${r.cands.length})</span>` : ""}</button>
+      ${c ? `<button class="mini${r.on ? " on" : ""}" data-tick="${i}" aria-pressed="${r.on}" aria-label="${esc(r.q)}">${CHECK}</button>` : ""}
+    </div>`;
+  }).join("") + `<button class="btn primary block" id="doimport" style="margin-top:12px" ${n ? "" : "disabled"}>${esc(T("Import {0} series", n))}</button><p id="impout" style="margin-top:10px"></p>`;
+  box.querySelectorAll("[data-swap]").forEach(b => b.onclick = () => { const r = importRows[+b.dataset.swap]; if (r.cands.length > 1) { r.pick = (r.pick + 1) % r.cands.length; paintImport(); } });
+  box.querySelectorAll("[data-tick]").forEach(b => b.onclick = () => { const r = importRows[+b.dataset.tick]; r.on = !r.on; paintImport(); });
+  $("doimport").onclick = runImport;
+}
+async function runImport() {
+  const rows = importRows.filter(r => r.on && r.cands.length);
+  const btn = $("doimport"), out = $("impout");
+  btn.disabled = true;
+  let done = 0, failed = 0;
+  const t0 = today();
+  for (const r of rows) {
+    btn.textContent = T("Importing {0} of {1}…", done + 1, rows.length);
+    const c = r.cands[r.pick];
+    try {
+      if (r.seen) {
+        const d = await tm("GET", `/tv/${c.id}`);
+        // only seasons that have started airing
+        const seasons = (d.seasons || []).filter(x => x.season_number > 0 && x.episode_count > 0 && x.air_date && x.air_date <= t0);
+        const aired = {}; seasons.forEach(x => aired[x.season_number] = x.episode_count);
+        const last = d.last_episode_to_air;
+        if (last && aired[last.season_number]) aired[last.season_number] = Math.min(aired[last.season_number], last.episode_number);
+        const en = { all: false, eps: {} };
+        const fill = (s, upto) => { const l = []; for (let e = 1; e <= upto; e++) l.push(e); if (l.length) en.eps[s] = l; };
+        if (r.seen === "all") { Object.keys(aired).forEach(s => fill(s, aired[s])); en.all = true; }
+        else if (Array.isArray(r.seen)) { Object.keys(aired).forEach(s => { if (+s < r.seen[0]) fill(s, aired[s]); else if (+s === r.seen[0]) fill(s, Math.min(r.seen[1], aired[s])); }); }
+        else Object.keys(aired).forEach(s => { if (+s <= r.seen) fill(s, aired[s]); });
+        // everything that has aired is covered and the show is over: mark the whole series
+        const total = Object.values(aired).reduce((a, b) => a + b, 0);
+        const count = Object.values(en.eps).reduce((a, b) => a + b.length, 0);
+        if (count && count >= total && (d.status === "Ended" || d.status === "Canceled")) en.all = true;
+        if (count || en.all) await Sync.putSeen("tv", c.id, en, { title: c.title, posterPath: c.posterPath, date: c.date });
+      }
+      if (r.list && !inList(c)) { await Sync.setWatchlist("tv", c.id, true); myList = [c].concat(myList); }
+      done++;
+    } catch (e) { failed++; }
+  }
+  S.set("list", myList); paintCount();
+  if (!failed) S.set("importDone", IMPORT_VERSION);
+  btn.textContent = failed ? T("Import again") : T("Done! {0} series imported.", done);
+  btn.disabled = !failed;
+  if (failed) { out.textContent = T("{0} couldn't be saved — try again.", failed); importRows.forEach(r => { if (r.on && done) {} }); }
+  else out.textContent = "";
+  loadAll();
+}
+
 /* ---------------- views ---------------- */
 let tab = S.get("tab", "home"), query = "", searchSeq = 0, listFilter = "all";
 const view = $("view");
@@ -496,9 +660,10 @@ function setupView(errMsg) {
 }
 
 async function homeView() {
-  view.innerHTML = `<h2 style="margin-top:4px">${esc(T("Top 10 in {0}", regionName()))}</h2><div id="t1"><div class="spin"></div></div>
+  view.innerHTML = (importDone() ? "" : `<div class="banner"><p>${esc(T("Your watch history is ready to import ({0} series).", IMPORT.length))}</p><button class="btn primary" id="impgo">${esc(T("Review"))}</button></div>`) + `<h2 style="margin-top:4px">${esc(T("Top 10 in {0}", regionName()))}</h2><div id="t1"><div class="spin"></div></div>
   <h2>${esc(T("Top 10 worldwide"))}</h2><div id="t2"><div class="spin"></div></div>
   <h2>${esc(T("New to stream"))}</h2><div id="t3" class="list"><div class="spin"></div></div>`;
+  if ($("impgo")) $("impgo").onclick = importView;
   const p = { watch_region: region(), with_watch_monetization_types: "flatrate|free|ads", sort_by: "popularity.desc", "vote_count.gte": 30 };
   try {
     const [tv, mv] = await Promise.all([tm("GET", "/discover/tv", p), tm("GET", "/discover/movie", p)]);
@@ -699,6 +864,7 @@ function settingsView() {
   <h2>${esc(T("Language"))}</h2><div class="chips">${[["no", "Norsk"], ["en", "English"]].map(([k, n]) => `<button class="chip${lang() === k ? " on" : ""}" data-lang="${k}">${n}</button>`).join("")}</div>
   <h2>${esc(T("Country"))}</h2><div class="chips">${Object.keys(REGIONS).map(k => `<button class="chip${region() === k ? " on" : ""}" data-region="${k}">${esc(REGIONS[k][lang() === "no" ? 1 : 0])}</button>`).join("")}</div>
   <h2>${esc(T("Notifications on this phone"))}</h2><button class="btn" id="notifon">${esc(T("Turn on notifications"))}</button><p id="notifout" style="margin-top:10px"></p>
+  <h2>${esc(T("Import Bella's list"))}</h2><button class="btn" id="impset">${esc(T("Review"))}</button>
   <h2>TMDB</h2><p>${a ? esc(T("Signed in as {0}", a.username)) : ""}</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="signout">${esc(T("Sign out"))}</button><button class="btn" id="chkey">${esc(T("Change token"))}</button></div>
   <p class="faint" style="font-size:13px;margin-top:28px">This product uses the TMDB API but is not endorsed or certified by TMDB. Where-to-watch data by JustWatch.</p>
@@ -706,6 +872,7 @@ function settingsView() {
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { S.set("lang", b.dataset.lang); for (const k in cache) delete cache[k]; applyLang(); settingsView(); });
   view.querySelectorAll("[data-region]").forEach(b => b.onclick = () => { S.set("region", b.dataset.region); settingsView(); });
   $("notifon").onclick = () => enableNotifs($("notifout"));
+  $("impset").onclick = importView;
   if (S.get("notifsOn", false) && window.Notification && Notification.permission === "granted") enableNotifs($("notifout"));
   $("signout").onclick = () => { Sync.logout(); S.set("list", []); myList = []; render(); };
   $("chkey").onclick = () => { Sync.logout(); S.set("token", ""); setupView(); };
