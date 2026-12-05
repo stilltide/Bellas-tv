@@ -143,6 +143,20 @@ ol.steps{padding-left:22px;color:var(--muted);margin:0 0 16px} ol.steps li{margi
 .imp .it small{display:block;font-size:12px;color:var(--faint)}
 .imp.off{opacity:.4}
 .imp .swap{font-size:13px;font-weight:700;color:var(--accent);padding:6px 0}
+.stat-big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.stat-big div{padding:14px;border-radius:16px;background:rgba(255,255,255,.05)}
+.stat-big b{display:block;font-size:30px;font-weight:800;color:var(--accent);letter-spacing:-1px;line-height:1.1}
+.stat-big span{font-size:13px;color:var(--muted);font-weight:600}
+.bars .br{display:grid;grid-template-columns:110px minmax(0,1fr) 56px;align-items:center;gap:10px;margin-bottom:8px;font-size:14px}
+.bars .br i{display:block;height:10px;border-radius:5px;background:var(--accent)}
+.bars .br .bt{background:rgba(255,255,255,.08);border-radius:5px;overflow:hidden}
+.bars .br .bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars .br .bn{text-align:right;color:var(--muted);font-weight:700}
+.calday{font-weight:800;color:var(--accent);margin:18px 0 8px;font-size:16px}
+.prem{display:inline-block;margin-left:6px;padding:0 7px;border-radius:8px;background:rgba(255,197,107,.16);color:var(--accent);font-size:12px;font-weight:700}
+.notebox{margin-top:14px}
+.notebox textarea{width:100%;min-height:84px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:12px 14px;font:inherit;font-size:16px;resize:vertical}
+.notebox .row2{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:10px}
 .banner{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:rgba(255,197,107,.12);border:1px solid rgba(255,197,107,.35);margin:4px 0 6px}
 .banner p{margin:0;color:var(--text);flex:1;font-size:15px}
 </style>
@@ -162,6 +176,7 @@ ol.steps{padding-left:22px;color:var(--muted);margin:0 0 16px} ol.steps li{margi
 <nav class="tabs" id="tabs">
   <button class="tab" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-t="Home"></span></button>
   <button class="tab" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span data-t="Search"></span></button>
+  <button class="tab" data-tab="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg><span data-t="Calendar"></span></button>
   <button class="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg><span data-t="My List"></span></button>
 </nav>
 
@@ -237,6 +252,12 @@ const NO = {
   "+ My List":"+ Min liste","Import {0} series":"Importer {0} serier","Importing {0} of {1}…":"Importerer {0} av {1} …",
   "Done! {0} series imported.":"Ferdig! {0} serier er importert.","{0} couldn't be saved — try again.":"{0} kunne ikke lagres – prøv igjen.",
   "Import again":"Importer på nytt",
+  "Calendar":"Kalender","Continue watching":"Fortsett å se","Next: S{0} E{1}":"Neste: S{0} E{1}","Today":"I dag","Tomorrow":"I morgen","Season premiere":"Sesongpremiere",
+  "No new episodes in the next 30 days for the series you follow.":"Ingen nye episoder de neste 30 dagene for seriene du følger.",
+  "Note":"Notat","Write a note…":"Skriv et notat …","Save note":"Lagre notat","Note saved":"Notatet er lagret","Note removed":"Notatet er fjernet",
+  "Statistics":"Statistikk","episodes seen":"episoder sett","hours":"timer","series":"serier","films":"filmer","your average score":"din snittkarakter",
+  "Favourite genres":"Favorittsjangre","Services you watch most":"Tjenestene du ser mest på","Your highest scores":"Dine høyeste karakterer","Counting…":"Teller …",
+  "Mark something as seen to see your statistics.":"Merk noe som sett for å se statistikken din.","{0} eps":"{0} ep.",
   "{0} titles marked as seen":"{0} titler er merket som sett","Nothing is marked as seen yet.":"Ingenting er merket som sett ennå.","Your line: {0}":"Din linje: {0}"
 };
 const lang = () => S.get("lang", "no");
@@ -292,7 +313,8 @@ const meta = it => ({ title: it.title, posterPath: it.posterPath, date: it.date 
 async function loadAll() {
   if (!Sync.signedIn()) return;
   try {
-    const [wl] = await Promise.all([Sync.watchlist(listOf), Sync.loadSeen(), Sync.loadRatings()]);
+    const [wl] = await Promise.all([Sync.watchlist(listOf), Sync.loadSeen(), Sync.loadRatings(), Sync.loadNotes().catch(() => {})]);
+    seedNotes();
     if (wl) { myList = wl; S.set("list", wl); }
     paintCount();
     if (tab === "list" && !sheetOpen()) render();
@@ -300,6 +322,17 @@ async function loadAll() {
     await shareWithWorker();
     checkNotifs();
   } catch (e) { if (!Sync.signedIn()) render(); }
+}
+
+// remember which series was touched last, so "Continue watching" puts it first
+const touch = (type, id) => { const t = S.get("touched", {}); t[type + ":" + id] = Date.now(); S.set("touched", t); };
+// one-time: Bella's note about the viewing order for The Boys
+function seedNotes() {
+  if (S.get("boysNote", false)) return;
+  const sm = Sync.seenMap(), k = Object.keys(sm).find(x => x.startsWith("tv:") && sm[x].title === "The Boys");
+  if (!k) return;
+  S.set("boysNote", true);
+  if (!Sync.getNote("tv", +k.slice(3))) Sync.setNote("tv", +k.slice(3), "Se sesong 4 her, så sesong 2 av Gen V, så sesong 5 av The Boys.", { title: "The Boys", posterPath: sm[k].poster }).catch(() => S.set("boysNote", false));
 }
 
 async function toggleList(it) {
@@ -661,10 +694,11 @@ function setupView(errMsg) {
 }
 
 async function homeView() {
-  view.innerHTML = (importDone() ? "" : `<div class="banner"><p>${esc(T("Your watch history is ready to import ({0} series).", IMPORT.length))}</p><button class="btn primary" id="impgo">${esc(T("Review"))}</button></div>`) + `<h2 style="margin-top:4px">${esc(T("Top 10 in {0}", regionName()))}</h2><div id="t1"><div class="spin"></div></div>
+  view.innerHTML = (importDone() ? "" : `<div class="banner"><p>${esc(T("Your watch history is ready to import ({0} series).", IMPORT.length))}</p><button class="btn primary" id="impgo">${esc(T("Review"))}</button></div>`) + `<div id="cont"></div><h2 style="margin-top:4px">${esc(T("Top 10 in {0}", regionName()))}</h2><div id="t1"><div class="spin"></div></div>
   <h2>${esc(T("Top 10 worldwide"))}</h2><div id="t2"><div class="spin"></div></div>
   <h2>${esc(T("New to stream"))}</h2><div id="t3" class="list"><div class="spin"></div></div>`;
   if ($("impgo")) $("impgo").onclick = importView;
+  paintContinue();
   const p = { watch_region: region(), with_watch_monetization_types: "flatrate|free|ads", sort_by: "popularity.desc", "vote_count.gte": 30 };
   try {
     const [tv, mv] = await Promise.all([tm("GET", "/discover/tv", p), tm("GET", "/discover/movie", p)]);
@@ -752,6 +786,12 @@ function seenRow(it) {
 }
 
 function listView() {
+  if (listFilter === "stats") {
+    view.innerHTML = `<h1>${esc(T("My List"))}</h1>${listChips()}<div id="statsbox"></div>`;
+    bindChips();
+    statsView($("statsbox"));
+    return;
+  }
   if (listFilter === "seen") {
     const all = seenItems();
     view.innerHTML = `<h1>${esc(T("My List"))}</h1>${listChips()}` + (all.length
@@ -769,7 +809,7 @@ function listView() {
 }
 function listChips() {
   if (!Sync.signedIn()) return "";
-  return `<div class="seg">${[["all", "My List "], ["unseen", "Not seen"], ["seen", "Seen"]].map(([k, l]) => `<button class="chip${listFilter === k ? " on" : ""}" data-filter="${k}">${esc(T(l))}${k === "seen" ? " (" + Object.keys(Sync.seenMap()).length + ")" : ""}</button>`).join("")}</div>`;
+  return `<div class="seg" style="flex-wrap:wrap">${[["all", "My List "], ["unseen", "Not seen"], ["seen", "Seen"], ["stats", "Statistics"]].map(([k, l]) => `<button class="chip${listFilter === k ? " on" : ""}" data-filter="${k}">${esc(T(l))}${k === "seen" ? " (" + Object.keys(Sync.seenMap()).length + ")" : ""}</button>`).join("")}</div>`;
 }
 function bindChips() { view.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { listFilter = b.dataset.filter; listView(); }); }
 
@@ -778,7 +818,7 @@ const sheetOpen = () => $("sheet").classList.contains("open");
 async function openById(type, id) {
   try { const d = await tm("GET", `/${type}/${id}`); openSheet(norm(d, type)); } catch (e) {}
 }
-async function openSheet(it) {
+async function openSheet(it, startSeason) {
   reg(it);
   const sh = $("sheet"), signed = Sync.signedIn();
   sh.innerHTML = `<div class="hero" style="${it.backdrop ? `background-image:url('${esc(it.backdrop)}')` : ""}"><button class="icon-btn close" id="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -788,10 +828,16 @@ async function openSheet(it) {
     ${signed ? `<button class="btn" id="seenbtn"></button><button class="btn" id="scorebtn"></button>` : ""}
   </div>
   <div class="progress" id="prog"></div>
+  ${signed ? `<div class="notebox"><textarea id="notein" maxlength="500" placeholder="${esc(T("Write a note…"))}">${esc(Sync.getNote(it.type, it.id))}</textarea><div class="row2"><span class="faint" style="font-size:13px">${esc(T("Note"))}</span><button class="btn" id="notesave">${esc(T("Save note"))}</button></div></div>` : ""}
   <p style="margin-top:18px;color:rgba(246,243,238,.85)" id="ov">${esc(it.overview)}</p>
   <h2>${esc(T("Where to watch in {0}", regionName()))}</h2><div class="where" id="where"><div class="spin" style="margin:10px 0"></div></div>
   <div id="seasonsbox"></div></div>`;
   paintAdds();
+  if ($("notesave")) $("notesave").onclick = () => {
+    const v = $("notein").value.trim();
+    touch(it.type, it.id);
+    Sync.setNote(it.type, it.id, v, meta(it)).then(() => toast(v ? T("Note saved") : T("Note removed")), () => toast(T("Couldn't save. Check your connection.")));
+  };
   sh.classList.add("open"); sh.scrollTop = 0;
   document.body.style.overflow = "hidden";
   $("close").onclick = closeSheet;
@@ -824,6 +870,7 @@ async function openSheet(it) {
     paint();
     $("seenbtn").onclick = () => {
       const on = !Sync.isSeen(it.type, it.id);
+      touch(it.type, it.id);
       (it.type === "tv" ? Sync.setShowSeen(it.id, on, meta(it), counts) : Sync.setMovieSeen(it.id, on, meta(it)))
         .catch(() => { toast(T("Couldn't save. Check your connection.")); paint(); paintEps && paintEps(); });
       toast(on ? T("Marked as seen") : T("No longer marked as seen"));
@@ -861,6 +908,7 @@ async function openSheet(it) {
           const s1 = e.target.closest("[data-epseen]"), s2 = e.target.closest("[data-epscore]");
           if (s1) {
             const ep = +s1.dataset.epseen, on = !Sync.episodeSeen(it.id, n, ep);
+            touch("tv", it.id);
             Sync.setEpisodes(it.id, n, [ep], on, meta(it), total).catch(() => { toast(T("Couldn't save. Check your connection.")); paintEps(); });
             paintEps();
           } else if (s2) {
@@ -879,7 +927,7 @@ async function openSheet(it) {
       box.querySelectorAll("[data-season]").forEach(c => c.onclick = () => pick(+c.dataset.season));
       // start on the first season that isn't fully seen
       const firstOpen = seasons.find(x => { for (let e = 1; e <= x.episode_count; e++) if (!Sync.episodeSeen(it.id, x.season_number, e)) return true; return false; });
-      pick((firstOpen || seasons[0]).season_number);
+      pick(startSeason && counts[startSeason] ? startSeason : (firstOpen || seasons[0]).season_number);
     }
   }
   try {
@@ -895,6 +943,80 @@ function closeSheet(fromPop) {
   if (tab === "list") listView(); else document.querySelectorAll(".item").length && (tab === "search" ? runSearch() : null);
 }
 window.addEventListener("popstate", () => closeSheet(true));
+
+/* ---------------- continue watching ---------------- */
+async function paintContinue() {
+  const box = $("cont"); if (!box || !Sync.signedIn()) return;
+  let rows = [];
+  try { rows = await Sync.continueList(today(), S.get("touched", {})); } catch (e) { return; }
+  if (!$("cont")) return;
+  if (!rows.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<h2 style="margin-top:4px">${esc(T("Continue watching"))}</h2><div class="list">${rows.slice(0, 12).map(r => {
+    const it = { id: r.id, type: "tv", title: r.title, posterPath: r.poster, poster: r.poster ? IMG + "w185" + r.poster : null, backdrop: r.backdrop ? IMG + "w780" + r.backdrop : null, overview: "", year: "", date: "", next: r };
+    reg(it);
+    return `<div class="item"><button class="thumb" data-cont="${esc(keyOf(it))}" style="${it.poster ? `background-image:url('${esc(it.poster)}')` : ""}" aria-label="${esc(it.title)}"></button>
+      <div class="txt" data-cont="${esc(keyOf(it))}"><div class="t">${esc(it.title)}</div><div class="s" style="color:var(--accent);font-weight:700">${esc(T("Next: S{0} E{1}", r.s, r.e))}</div></div>
+      <button class="mini" data-nextseen="${esc(keyOf(it))}" aria-label="${esc(T("Seen"))}">${CHECK}</button></div>`;
+  }).join("")}</div>`;
+  box.querySelectorAll("[data-cont]").forEach(b => b.onclick = () => { const it = items[b.dataset.cont]; openSheet(it, it.next.s); });
+  box.querySelectorAll("[data-nextseen]").forEach(b => b.onclick = () => {
+    const it = items[b.dataset.nextseen], n = it.next;
+    b.classList.add("on");
+    touch("tv", it.id);
+    Sync.showInfo(it.id).then(info => {
+      let total = 0; Object.keys(info.seasons).forEach(k => total += info.seasons[k].count);
+      return Sync.setEpisodes(it.id, n.s, [n.e], true, meta(it), total);
+    }).then(() => paintContinue(), () => { toast(T("Couldn't save. Check your connection.")); paintContinue(); });
+    toast(T("Marked as seen"), "S" + n.s + " E" + n.e + " · " + it.title);
+  });
+}
+
+/* ---------------- calendar ---------------- */
+async function calendarView() {
+  view.innerHTML = `<h1>${esc(T("Calendar"))}</h1><div id="calbox"><div class="spin"></div></div>`;
+  let rows;
+  try { rows = await Sync.calendar(followed(), today(), 30); } catch (e) { $("calbox").innerHTML = `<div class="empty err">${esc(T("Couldn't reach TMDB. Check your connection."))}</div>`; return; }
+  if (!$("calbox")) return;
+  if (!rows.length) { $("calbox").innerHTML = `<div class="empty">${esc(T("No new episodes in the next 30 days for the series you follow."))}</div>`; return; }
+  const no = lang() === "no";
+  const DAYS = no ? ["søndag","mandag","tirsdag","onsdag","torsdag","fredag","lørdag"] : ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const label = d => { const [y, m, dd] = d.split("-").map(Number), dt = new Date(y, m - 1, dd), diff = Math.round((dt - new Date(today() + "T00:00")) / 864e5);
+    if (diff === 0) return T("Today"); if (diff === 1) return T("Tomorrow"); const w = DAYS[dt.getDay()]; return w[0].toUpperCase() + w.slice(1) + " " + fmtDate(d); };
+  let html = "", last = "";
+  rows.forEach(r => {
+    if (r.date !== last) { html += `<div class="calday">${esc(label(r.date))}</div>`; last = r.date; }
+    const it = { id: r.id, type: "tv", title: r.title, posterPath: r.poster, poster: r.poster ? IMG + "w185" + r.poster : null, backdrop: r.backdrop ? IMG + "w780" + r.backdrop : null, overview: "", year: "", date: "" };
+    html += `<div class="item" style="margin-bottom:8px"><button class="thumb" data-open="${esc(reg(it))}" style="${it.poster ? `background-image:url('${esc(it.poster)}')` : ""}" aria-label="${esc(it.title)}"></button>
+      <div class="txt" data-open="${esc(keyOf(it))}"><div class="t">${esc(r.title)}${r.premiere ? `<span class="prem">${esc(T("Season premiere"))}</span>` : ""}</div><div class="s">S${r.s} E${r.e}${r.name ? " · " + esc(r.name) : ""}</div><div class="logos" data-logos="${esc(keyOf(it))}"></div></div></div>`;
+  });
+  $("calbox").innerHTML = html;
+  rows.forEach(r => addLogos({ id: r.id, type: "tv" }));
+}
+
+/* ---------------- statistics ---------------- */
+let statsCache = null;
+async function statsView(box) {
+  if (!Object.keys(Sync.seenMap()).length) { box.innerHTML = `<div class="empty">${esc(T("Mark something as seen to see your statistics."))}</div>`; return; }
+  box.innerHTML = `<p class="faint">${esc(T("Counting…"))}</p><div class="spin"></div>`;
+  let st;
+  try {
+    st = statsCache && Date.now() - statsCache.at < 30 * 60e3 ? statsCache.st : await Sync.stats(today(),
+      (type, id) => providers({ type, id }).then(ps => ps.filter(p => p.stream).map(p => p.name)),
+      id => tm("GET", `/movie/${id}`).then(d => d.runtime || 110));
+    statsCache = { at: Date.now(), st };
+  } catch (e) { box.innerHTML = `<div class="empty err">${esc(T("Couldn't reach TMDB. Check your connection."))}</div>`; return; }
+  if (listFilter !== "stats" || !document.body.contains(box)) return;
+  const nf = n => n.toLocaleString(lang() === "no" ? "nb-NO" : "en-GB");
+  const bars = list => { const max = list.length ? list[0][1] : 1; return `<div class="bars">${list.map(([n, v]) => `<div class="br"><span class="bl">${esc(n)}</span><span class="bt"><i style="width:${Math.round(100 * v / max)}%"></i></span><span class="bn">${esc(T("{0} eps", nf(v)))}</span></div>`).join("")}</div>`; };
+  box.innerHTML = `<div class="stat-big">${[[nf(st.episodes), "episodes seen"], [nf(Math.round(st.minutes / 60)), "hours"], [nf(st.series), "series"], [nf(st.films), "films"]].map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(T(l))}</span></div>`).join("")}
+    <div style="grid-column:1/-1"><b>${st.avg ? esc(nf(st.avg)) : "–"}</b><span>${esc(T("your average score"))}</span></div></div>
+    <h2>${esc(T("Favourite genres"))}</h2>${bars(st.genreList)}
+    <h2>${esc(T("Services you watch most"))}</h2>${bars(st.serviceList)}
+    ${st.top.length ? `<h2>${esc(T("Your highest scores"))}</h2><div class="list">${st.top.slice(0, 10).map(x => {
+      const it = { id: x.id, type: x.type, title: x.title, posterPath: x.poster, poster: x.poster ? IMG + "w185" + x.poster : null, overview: "", year: "", date: "" };
+      return `<div class="item"><button class="thumb" data-open="${esc(reg(it))}" style="${it.poster ? `background-image:url('${esc(it.poster)}')` : ""}"></button><div class="txt" data-open="${esc(keyOf(it))}"><div class="t">${esc(x.title)}</div><div class="s" style="color:var(--accent);font-weight:700">★ ${x.score}</div></div></div>`;
+    }).join("")}</div>` : ""}`;
+}
 
 function settingsView() {
   const a = Sync.acct();
@@ -933,7 +1055,7 @@ function render() {
   if (!ready) return setupView();
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   window.scrollTo(0, 0);
-  if (tab === "search") searchView(); else if (tab === "list") listView(); else homeView();
+  if (tab === "search") searchView(); else if (tab === "list") listView(); else if (tab === "calendar") calendarView(); else homeView();
 }
 
 /* one click handler for the whole page */

@@ -75,14 +75,16 @@ var TmdbSync = (function () {
     });
   }
 
-  function ensureList(a) {
+  function ensureList(a, name, desc, createIfMissing) {
+    name = name || LIST_NAME;
     function page(n) {
       return v4("GET", "/account/" + a.accountObj + "/lists" + qs({ page: n }), null, a.access).then(function (j) {
-        var hit = (j.results || []).filter(function (l) { return l.name === LIST_NAME; })[0];
+        var hit = (j.results || []).filter(function (l) { return l.name === name; })[0];
         if (hit) return hit.id;
         if (n < (j.total_pages || 1)) return page(n + 1);
-        return v4("POST", "/list", { name: LIST_NAME, iso_639_1: "en", public: false,
-          description: "Used by the Bellas TV app to remember what you have seen. Please don't edit." }, a.access)
+        if (createIfMissing === false) return null;
+        return v4("POST", "/list", { name: name, iso_639_1: "en", public: false,
+          description: desc || "Used by the Bellas TV app to remember what you have seen. Please don't edit." }, a.access)
           .then(function (c) { return c.id; });
       });
     }
@@ -91,7 +93,7 @@ var TmdbSync = (function () {
 
   function logout() {
     var a = acct();
-    cfg.set("acct", null); cfg.set("seen", null); cfg.set("ratings", null);
+    cfg.set("acct", null); cfg.set("seen", null); cfg.set("ratings", null); cfg.set("notes", null); cfg.set("shows", null);
     if (a && a.access) v4("DELETE", "/auth/access_token", { access_token: a.access }, a.access).catch(function () {});
   }
 
@@ -299,6 +301,177 @@ var TmdbSync = (function () {
     });
   }
 
+  /* ---------------- series info (cached) ---------------- */
+  // Light, normalised /tv/{id}. Cached for 12 hours on the device.
+  var showMem = {};
+  function showInfo(id, fresh) {
+    var cache = cfg.get("shows") || {}, hit = cache[id];
+    if (!fresh && hit && Date.now() - hit.ts < 12 * 3600000) return Promise.resolve(hit);
+    if (!fresh && showMem[id]) return showMem[id];
+    var p = v3("GET", "/tv/" + id, { language: cfg.lang() }).then(function (d) {
+      function ep(e) { return e ? { s: e.season_number, e: e.episode_number, date: e.air_date || "", name: e.name || "" } : null; }
+      var info = {
+        id: id, ts: Date.now(), title: d.name || "", poster: d.poster_path || null, backdrop: d.backdrop_path || null,
+        status: d.status || "", runtime: (d.episode_run_time && d.episode_run_time[0]) || (d.last_episode_to_air && d.last_episode_to_air.runtime) || 0,
+        genres: (d.genres || []).map(function (g) { return g.name; }),
+        seasons: {}, last: ep(d.last_episode_to_air), next: ep(d.next_episode_to_air)
+      };
+      (d.seasons || []).forEach(function (x) { if (x.season_number > 0 && x.episode_count > 0) info.seasons[x.season_number] = { count: x.episode_count, date: x.air_date || "" }; });
+      var c2 = cfg.get("shows") || {};
+      c2[id] = info;
+      cfg.set("shows", c2);
+      delete showMem[id];
+      return info;
+    });
+    showMem[id] = p;
+    p.catch(function () { delete showMem[id]; });
+    return p;
+  }
+
+  // run fn over items, four at a time (TMDB rate limits)
+  function pool(items, fn) {
+    var q = items.slice(), out = [];
+    function run() {
+      var b = q.splice(0, 4);
+      if (!b.length) return Promise.resolve(out);
+      return Promise.all(b.map(function (x) { return fn(x).then(function (r) { out.push(r); }, function () {}); })).then(run);
+    }
+    return run();
+  }
+
+  // How many episodes of a season have aired so far
+  function airedIn(info, s, today) {
+    var se = info.seasons[s];
+    if (!se || !se.date || se.date > today) return 0;
+    if (info.last && info.last.s === +s) return info.last.e;
+    if (info.last && info.last.s < +s) return 0;
+    return se.count;
+  }
+
+  // Next unseen episode after the furthest one seen; null if caught up
+  function nextEpisode(id, info, today) {
+    var en = getSeen("tv", id);
+    if (!en) return null;
+    var ss = Object.keys(en.eps).map(Number).sort(function (a, b) { return a - b; });
+    if (!ss.length) return null;
+    var s = ss[ss.length - 1], e = Math.max.apply(null, en.eps[s]);
+    var cand = e + 1 <= airedIn(info, s, today) ? { s: s, e: e + 1 } : (airedIn(info, s + 1, today) >= 1 ? { s: s + 1, e: 1 } : null);
+    if (!cand) return null;
+    if (info.last && info.last.s === cand.s && info.last.e === cand.e) cand.date = info.last.date;
+    return cand;
+  }
+
+  // Series you're in the middle of, with the next episode to watch
+  function continueList(today, touched) {
+    var sm = seenMap();
+    var ids = Object.keys(sm).filter(function (k) { return k.indexOf("tv:") === 0 && Object.keys(sm[k].eps || {}).length; }).map(function (k) { return +k.slice(3); });
+    return pool(ids, function (id) {
+      return showInfo(id).then(function (info) {
+        var n = nextEpisode(id, info, today);
+        return n ? { id: id, title: info.title || sm["tv:" + id].title, poster: info.poster, backdrop: info.backdrop, s: n.s, e: n.e, date: n.date || "", status: info.status, touched: (touched || {})["tv:" + id] || 0 } : null;
+      });
+    }).then(function (rows) {
+      return rows.filter(Boolean).sort(function (a, b) { return (b.touched - a.touched) || (a.title < b.title ? -1 : 1); });
+    });
+  }
+
+  // Upcoming episodes of the given series in the next `days` days
+  function calendar(shows, today, days) {
+    var end = new Date(); end.setDate(end.getDate() + (days || 30));
+    var endStr = end.getFullYear() + "-" + ("0" + (end.getMonth() + 1)).slice(-2) + "-" + ("0" + end.getDate()).slice(-2);
+    return pool(shows, function (sh) {
+      return showInfo(sh.id).then(function (info) {
+        var n = info.next;
+        if (!n || !n.date || n.date < today || n.date > endStr) return null;
+        return { id: sh.id, title: info.title || sh.title, poster: info.poster, backdrop: info.backdrop, s: n.s, e: n.e, name: n.name, date: n.date, premiere: n.e === 1 };
+      });
+    }).then(function (rows) {
+      return rows.filter(Boolean).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.title < b.title ? -1 : 1); });
+    });
+  }
+
+  /* ---------------- notes (private list "Bellas TV – notater") ---------------- */
+  var NOTES_NAME = "Bellas TV – notater";
+  function notesMap() { return cfg.get("notes") || {}; }
+  function loadNotes() {
+    var a = acct();
+    if (!a) return Promise.resolve(notesMap());
+    var listP = a.notes ? Promise.resolve(a.notes) : ensureList(a, NOTES_NAME, null, false);
+    return listP.then(function (id) {
+      if (!id) { cfg.set("notes", {}); return {}; }
+      if (!a.notes) { a.notes = id; cfg.set("acct", a); }
+      var map = {};
+      function page(n) {
+        return v4("GET", "/list/" + id + qs({ page: n }), null, a.access).then(function (j) {
+          var comments = j.comments || {};
+          (j.results || []).forEach(function (r) {
+            var k = r.media_type + ":" + r.id, c = comments[k] !== undefined ? comments[k] : r.comment;
+            if (c) map[k] = { text: c, title: r.title || r.name || "", poster: r.poster_path || null };
+          });
+          return n < Math.min(j.total_pages || 1, 20) ? page(n + 1) : map;
+        });
+      }
+      return page(1);
+    }).then(function (m) { cfg.set("notes", m); return m; });
+  }
+  function getNote(type, id) { var n = notesMap()[type + ":" + id]; return n ? n.text : ""; }
+  function setNote(type, id, text, meta) {
+    var a = acct();
+    text = String(text || "").trim().slice(0, 500);
+    var map = notesMap(), k = type + ":" + id, had = !!map[k];
+    if (text) map[k] = { text: text, title: (meta && meta.title) || "", poster: (meta && meta.posterPath) || null }; else delete map[k];
+    cfg.set("notes", map);
+    if (!a) return Promise.resolve();
+    var listP = a.notes ? Promise.resolve(a.notes) : ensureList(a, NOTES_NAME, "Notes written in the Bellas TV app. Please don't edit.", true).then(function (id2) { a.notes = id2; cfg.set("acct", a); return id2; });
+    return listP.then(function (lid) {
+      var item = { media_type: type, media_id: id };
+      if (!text) return v4("DELETE", "/list/" + lid + "/items", { items: [item] }, a.access);
+      item.comment = text;
+      return v4(had ? "PUT" : "POST", "/list/" + lid + "/items", { items: [item] }, a.access).catch(function (e) {
+        // already in the list (added on another device): update instead
+        if (!had) return v4("PUT", "/list/" + lid + "/items", { items: [item] }, a.access);
+        throw e;
+      });
+    });
+  }
+
+  /* ---------------- statistics ---------------- */
+  // providersOf(type, id) -> Promise<[service names]> is passed in by the app
+  function stats(today, providersOf, movieRuntime) {
+    var sm = seenMap(), r = ratings();
+    var tvIds = [], movieIds = [];
+    Object.keys(sm).forEach(function (k) { var p = k.split(":"); (p[0] === "tv" ? tvIds : movieIds).push(+p[1]); });
+    var st = { series: 0, films: movieIds.length, episodes: 0, minutes: 0, finished: 0, genres: {}, services: {}, scores: [], top: [] };
+    var tvP = pool(tvIds, function (id) {
+      return showInfo(id).then(function (info) {
+        var en = sm["tv:" + id], n = 0;
+        for (var s in en.eps) n += en.eps[s].length;
+        if (!n) return;
+        st.series++; st.episodes += n;
+        st.minutes += n * (info.runtime || 42);
+        if (en.all || !nextEpisode(id, info, today)) st.finished++;
+        info.genres.forEach(function (g) { st.genres[g] = (st.genres[g] || 0) + n; });
+        return providersOf ? providersOf("tv", id).then(function (ps) { (ps || []).slice(0, 1).forEach(function (p) { st.services[p] = (st.services[p] || 0) + n; }); }, function () {}) : null;
+      });
+    });
+    var mvP = pool(movieIds, function (id) {
+      return (movieRuntime ? movieRuntime(id) : Promise.resolve(110)).then(function (m) { st.minutes += m || 110; });
+    });
+    return Promise.all([tvP, mvP]).then(function () {
+      Object.keys(r).forEach(function (k) {
+        if (k.indexOf("ep:") === 0) return;
+        var p = k.split(":"), en = sm[k];
+        st.scores.push(r[k]);
+        st.top.push({ type: p[0], id: +p[1], score: r[k], title: en ? en.title : "", poster: en ? en.poster : null });
+      });
+      st.top.sort(function (a, b) { return b.score - a.score; });
+      st.avg = st.scores.length ? Math.round(10 * st.scores.reduce(function (a, b) { return a + b; }, 0) / st.scores.length) / 10 : null;
+      st.genreList = Object.keys(st.genres).map(function (g) { return [g, st.genres[g]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 6);
+      st.serviceList = Object.keys(st.services).map(function (g) { return [g, st.services[g]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 6);
+      return st;
+    });
+  }
+
   /* ---------------- new episodes / seasons ---------------- */
   // shows: [{id, title, poster}] ; known: previous state per show ; returns {known, notes}
   function checkNew(shows, known, today) {
@@ -344,7 +517,9 @@ var TmdbSync = (function () {
     loadSeen: loadSeen, seenMap: seenMap, getSeen: getSeen, isSeen: isSeen, episodeSeen: episodeSeen, seenCount: seenCount,
     setMovieSeen: setMovieSeen, setShowSeen: setShowSeen, setEpisodes: setEpisodes, putSeen: putSeen,
     loadRatings: loadRatings, getScore: getScore, setScore: setScore,
-    checkNew: checkNew, encode: encode, decode: decode, LIST_NAME: LIST_NAME
+    checkNew: checkNew, encode: encode, decode: decode, LIST_NAME: LIST_NAME,
+    showInfo: showInfo, nextEpisode: nextEpisode, continueList: continueList, calendar: calendar,
+    loadNotes: loadNotes, getNote: getNote, setNote: setNote, notesMap: notesMap, stats: stats
   };
 })();
 if (typeof module !== "undefined") module.exports = TmdbSync;
