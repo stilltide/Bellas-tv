@@ -99,13 +99,51 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-
 ol.steps{padding-left:22px;color:var(--muted);margin:0 0 16px} ol.steps li{margin-bottom:6px}
 .hidden{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* seen, scores, episodes, notifications */
+.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.actions .btn{padding:0 10px;font-size:14px;min-height:52px;flex-direction:column;gap:2px}
+.actions .btn.on{background:var(--accent);color:var(--on)}
+.actions .btn svg{width:20px;height:20px}
+.progress{margin:14px 0 0;font-size:14px;color:var(--muted)}
+.progress .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}
+.progress .bar i{display:block;height:100%;background:var(--accent)}
+.eps{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.ep{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:rgba(255,255,255,.04)}
+.ep .et{flex:1}
+.ep .et b{display:block;font-size:15px;line-height:1.3}
+.ep .et span{font-size:13px;color:var(--muted)}
+.ep.future{opacity:.55}
+.mini{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.08);font-weight:800;font-size:15px}
+.mini svg{width:20px;height:20px}
+.mini.on{background:var(--accent);color:var(--on)}
+.seenbadge{display:inline-block;margin-left:6px;padding:0 7px;border-radius:8px;background:rgba(255,197,107,.16);color:var(--accent);font-size:12px;font-weight:700;vertical-align:1px}
+.picker{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#15151d;border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + var(--safe-b));transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);box-shadow:0 -20px 60px rgba(0,0,0,.6)}
+.picker.open{transform:none}
+.picker h3{margin:0 0 14px;font-size:18px}
+.scores{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.scores button{min-height:54px;border-radius:14px;background:rgba(255,255,255,.08);font-size:20px;font-weight:800}
+.scores button.on{background:var(--accent);color:var(--on)}
+.scrim{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.5);display:none}
+.scrim.open{display:block}
+.head-btns{display:flex;gap:8px}
+.bellbtn{position:relative}
+.bellbtn .count{position:absolute;right:-2px;top:-2px;margin:0}
+.note{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;background:rgba(255,255,255,.04)}
+.note .thumb{width:52px;height:78px;border-radius:9px;background:#222 center/cover;flex:none}
+.note b{display:block}
+.note span{font-size:14px;color:var(--muted)}
+.note.unread b:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:2px}
+.seg{display:flex;gap:6px;margin:0 0 14px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <div class="brand"><span class="mark"></span>Bellas TV</div>
-    <button class="icon-btn" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <div class="head-btns">
+      <button class="icon-btn bellbtn" id="bell" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a6 6 0 0 0-6 6v4.2L4.3 15.6A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.4L18 12.2V8a6 6 0 0 0-6-6zm0 20a3 3 0 0 0 3-3H9a3 3 0 0 0 3 3z"/></svg><span class="count hidden" id="bellcount"></span></button>
+      <button class="icon-btn" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
   </header>
   <main id="view"></main>
 </div>
@@ -117,8 +155,10 @@ ol.steps{padding-left:22px;color:var(--muted);margin:0 0 16px} ol.steps li{margi
 </nav>
 
 <section class="sheet" id="sheet" aria-modal="true" role="dialog"></section>
+<div class="scrim" id="scrim"></div>
+<div class="picker" id="picker" role="dialog" aria-modal="true"></div>
 <div class="toast" id="toast"></div>
-
+<script src="tmdbsync.js"></script>
 <script>
 {
 /* ---------------- storage + language ---------------- */
@@ -126,28 +166,59 @@ const S = {
   get(k, d) { try { const v = localStorage.getItem("btv." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem("btv." + k, JSON.stringify(v)); } catch (e) {} }
 };
+// small key-value store in IndexedDB, shared with the service worker (sw.js)
+const idb = (() => {
+  let p;
+  const open = () => p || (p = new Promise((res, rej) => {
+    const r = indexedDB.open("btv", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = (mode, fn) => open().then(db => new Promise((res, rej) => {
+    const t = db.transaction("kv", mode), rq = fn(t.objectStore("kv"));
+    t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error);
+  }));
+  return { get: k => tx("readonly", s => s.get(k)).catch(() => undefined), set: (k, v) => tx("readwrite", s => s.put(v, k)).catch(() => {}) };
+})();
+
 const NO = {
-  "Home":"Hjem","Search":"Søk","My List":"Min liste","Settings":"Innstillinger",
+  "Home":"Hjem","Search":"Søk","My List":"Min liste","Settings":"Innstillinger","Notifications":"Varsler",
   "Welcome":"Velkommen","Manage what's on My List on the TV from your phone.":"Styr Min liste på TV-en fra telefonen.",
-  "Step 1: your TMDB key":"Steg 1: TMDB-nøkkelen din",
-  "Open themoviedb.org → Settings → API and copy the short API Key. It's only saved on this phone.":"Åpne themoviedb.org → Settings → API og kopier den korte API-nøkkelen. Den lagres bare på denne telefonen.",
-  "Paste API key":"Lim inn API-nøkkel","Save key":"Lagre nøkkel","That key wasn't accepted.":"Nøkkelen ble ikke godtatt.",
+  "Step 1: your TMDB token":"Steg 1: TMDB-tokenet ditt",
+  "Open themoviedb.org → Settings → API and copy the long API Read Access Token. It's only saved on this phone.":"Åpne themoviedb.org → Settings → API og kopier den lange teksten «API Read Access Token». Den lagres bare på denne telefonen.",
+  "Paste API Read Access Token":"Lim inn API Read Access Token","Save":"Lagre","That token wasn't accepted.":"Tokenet ble ikke godtatt.",
+  "That's the short API key. Seen and Scores need the long API Read Access Token.":"Det er den korte API-nøkkelen. Sett og Karakter trenger den lange «API Read Access Token».",
   "Step 2: sign in":"Steg 2: logg inn",
   "Sign in to TMDB with the same account you connected on the TV. You'll come straight back here.":"Logg inn på TMDB med samme konto som du koblet til på TV-en. Du kommer rett tilbake hit etterpå.",
   "Sign in with TMDB":"Logg inn med TMDB","Signing in…":"Logger inn …","Sign-in was cancelled.":"Innloggingen ble avbrutt.",
   "Couldn't sign in. Try again.":"Kunne ikke logge inn. Prøv igjen.",
+  "Bellas TV has new features — sign in again to turn on Seen and Scores.":"Bellas TV har nye funksjoner – logg inn på nytt for å slå på Sett og Karakter.",
   "Top 10 in {0}":"Topp 10 i {0}","Top 10 worldwide":"Topp 10 i verden","New to stream":"Nytt å strømme",
-  "Films and series":"Filmer og serier","Films":"Filmer","Series":"Serier","Film":"Film","Serie":"Serie",
+  "Film":"Film","Serie":"Serie",
   "Search films, series or actors":"Søk etter filmer, serier eller skuespillere",
   "Nothing found.":"Fant ingenting.","Couldn't reach TMDB. Check your connection.":"Fikk ikke kontakt med TMDB. Sjekk internettforbindelsen.",
-  "Added to My List":"Lagt til i Min liste","Removed from My List":"Fjernet fra Min liste","Couldn't update the list.":"Kunne ikke oppdatere listen.",
+  "Added to My List":"Lagt til i Min liste","Removed from My List":"Fjernet fra Min liste","Couldn't save. Check your connection.":"Kunne ikke lagre. Sjekk internettforbindelsen.",
   "Your list is empty. Search for something and tap + to add it.":"Listen er tom. Søk etter noe og trykk + for å legge det til.",
   "Shows up on the TV within a minute.":"Vises på TV-en innen ett minutt.",
   "Where to watch in {0}":"Hvor du kan se i {0}","Not streaming in {0} right now.":"Strømmes ikke i {0} akkurat nå.",
   "Included":"Inkludert","Free":"Gratis","With ads":"Med reklame","Rent":"Lei","Buy":"Kjøp",
-  "Add to My List":"Legg til i Min liste","In My List":"I Min liste",
-  "Language":"Språk","Country":"Land","Signed in as {0}":"Logget inn som {0}","Sign out":"Logg ut","Change key":"Bytt nøkkel","Done":"Ferdig",
-  "season":"sesong","seasons":"sesonger","Recent":"Nylige søk"
+  "My List ":"Min liste","Seen":"Sett","Score":"Karakter","Seen ✓":"Sett ✓",
+  "Language":"Språk","Country":"Land","Signed in as {0}":"Logget inn som {0}","Sign out":"Logg ut","Change token":"Bytt token","Done":"Ferdig",
+  "season":"sesong","seasons":"sesonger","Recent":"Nylige søk",
+  "Seasons":"Sesonger","Season {0}":"Sesong {0}","Whole season":"Hele sesongen","Season seen ✓":"Sesongen er sett ✓",
+  "Seen {0} of {1} episodes":"Sett {0} av {1} episoder","Coming {0}":"Kommer {0}",
+  "Score for {0}":"Karakter for {0}","Remove score":"Fjern karakter","Cancel":"Avbryt",
+  "Marked as seen":"Merket som sett","No longer marked as seen":"Ikke lenger merket som sett","Score saved":"Karakteren er lagret","Score removed":"Karakteren er fjernet",
+  "All":"Alle","Not seen":"Ikke sett",
+  "No notifications yet. New episodes and seasons of series on My List or that you've watched show up here.":"Ingen varsler ennå. Nye episoder og sesonger av serier på Min liste eller som du har sett, dukker opp her.",
+  "New episode":"Ny episode","New season":"Ny sesong","Season {0}, episode {1} is out":"Sesong {0}, episode {1} er ute",
+  "Season {0} starts {1}":"Sesong {0} starter {1}","Season {0} is out":"Sesong {0} er ute",
+  "Notifications on this phone":"Varsler på denne telefonen","Turn on notifications":"Slå på varsler",
+  "Notifications are on. Chrome checks for new episodes in the background, usually about once a day.":"Varsler er på. Chrome ser etter nye episoder i bakgrunnen, vanligvis omtrent én gang om dagen.",
+  "Notifications are on while the app is open. For background checks, add Bellas TV to your home screen and open it from there.":"Varsler er på mens appen er åpen. For sjekker i bakgrunnen: legg Bellas TV til på startskjermen og åpne den derfra.",
+  "Notifications are blocked in your browser settings.":"Varsler er blokkert i nettleserinnstillingene.",
+  "This browser can't show notifications.":"Denne nettleseren kan ikke vise varsler.",
+  "{0} new episodes or seasons":"{0} nye episoder eller sesonger"
 };
 const lang = () => S.get("lang", "no");
 const T = (s, ...a) => { let o = lang() === "no" && NO[s] !== undefined ? NO[s] : s; a.forEach((v, i) => o = o.split("{" + i + "}").join(v)); return o; };
@@ -157,97 +228,83 @@ const region = () => S.get("region", "NO");
 const regionName = () => (REGIONS[region()] || [region(), region()])[lang() === "no" ? 1 : 0];
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const $ = id => document.getElementById(id);
+const MONTHS = { no: ["jan.","feb.","mars","apr.","mai","juni","juli","aug.","sep.","okt.","nov.","des."], en: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] };
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const fmtDate = s => { if (!s) return ""; const [y, m, d] = s.split("-").map(Number); const no = lang() === "no"; return d + (no ? ". " : " ") + MONTHS[no ? "no" : "en"][m - 1] + (y !== new Date().getFullYear() ? " " + y : ""); };
+const num = v => lang() === "no" ? String(v).replace(".", ",") : String(v);
 
 /* ---------------- TMDB ---------------- */
 const API = "https://api.themoviedb.org/3", IMG = "https://image.tmdb.org/t/p/";
-const key = () => S.get("key", "");
+const token = () => S.get("token", "") || S.get("key", "");
+TmdbSync.configure({ token, get: k => S.get("sync." + k, null), set: (k, v) => S.set("sync." + k, v), lang: tmdbLang });
+const Sync = TmdbSync;
+
 const cache = {};
-async function tm(method, path, params = {}, body) {
-  const k = key(), v4 = k.length > 40;
-  const p = Object.assign({}, params);
-  delete p.nocache;
+async function tm(method, path, params = {}) {
+  const k = token(), v4 = k.length > 40, p = Object.assign({}, params);
   if (!v4) p.api_key = k;
-  if (method === "GET" && !p.language) p.language = tmdbLang();
+  if (!p.language) p.language = tmdbLang();
   const url = API + path + "?" + new URLSearchParams(p).toString();
-  if (method === "GET" && !params.nocache && cache[url]) return cache[url];
-  const headers = { accept: "application/json", "Content-Type": "application/json;charset=utf-8" };
+  if (cache[url]) return cache[url];
+  const headers = { accept: "application/json" };
   if (v4) headers.Authorization = "Bearer " + k;
-  const pr = fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined }).then(async r => {
+  const pr = fetch(url, { method, headers }).then(async r => {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(j.status_message || "http " + r.status); e.status = r.status; throw e; }
     return j;
   });
-  if (method === "GET") { cache[url] = pr; pr.catch(() => delete cache[url]); }
+  cache[url] = pr; pr.catch(() => delete cache[url]);
   return pr;
 }
 const norm = (r, t) => {
   const type = r.media_type || t, date = r.release_date || r.first_air_date || "";
   return { id: r.id, type, title: r.title || r.name || "", orig: r.original_title || r.original_name || "", year: date.slice(0, 4), date,
     rating: r.vote_average ? Math.round(r.vote_average * 10) / 10 : null, votes: r.vote_count || 0, pop: r.popularity || 0,
-    overview: r.overview || "", poster: r.poster_path ? IMG + "w185" + r.poster_path : null, backdrop: r.backdrop_path ? IMG + "w780" + r.backdrop_path : null };
+    overview: r.overview || "", posterPath: r.poster_path || null, poster: r.poster_path ? IMG + "w185" + r.poster_path : null, backdrop: r.backdrop_path ? IMG + "w780" + r.backdrop_path : null };
 };
 const listOf = (j, t) => (j.results || []).filter(r => (r.media_type || t) === "movie" || (r.media_type || t) === "tv").map(r => norm(r, t));
 
-/* session + watchlist */
-const sess = () => S.get("session", null);
+/* ---------------- account data ---------------- */
 let myList = S.get("list", []);
 const keyOf = it => it.type + ":" + it.id;
 const inList = it => myList.some(x => keyOf(x) === keyOf(it));
+const meta = it => ({ title: it.title, posterPath: it.posterPath, date: it.date });
 
-async function loadList() {
-  const s = sess(); if (!s) return;
-  async function all(kind, type) {
-    let out = [], page = 1, total = 1;
-    do {
-      const j = await tm("GET", `/account/${s.account}/watchlist/${kind}`, { session_id: s.id, page, sort_by: "created_at.desc", nocache: 1 });
-      out = out.concat(listOf(j, type)); total = Math.min(j.total_pages || 1, 10); page++;
-    } while (page <= total);
-    return out;
-  }
+async function loadAll() {
+  if (!Sync.signedIn()) return;
   try {
-    const [m, t] = await Promise.all([all("movies", "movie"), all("tv", "tv")]);
-    const out = []; for (let i = 0; i < Math.max(m.length, t.length); i++) { if (t[i]) out.push(t[i]); if (m[i]) out.push(m[i]); }
-    myList = out; S.set("list", out);
+    const [wl] = await Promise.all([Sync.watchlist(listOf), Sync.loadSeen(), Sync.loadRatings()]);
+    if (wl) { myList = wl; S.set("list", wl); }
     paintCount();
-    if (tab === "list") render();
-  } catch (e) {
-    if (e.status === 401) { S.set("session", null); render(); }
-  }
+    if (tab === "list" && !sheetOpen()) render();
+    else paintAdds();
+    await shareWithWorker();
+    checkNotifs();
+  } catch (e) { if (!Sync.signedIn()) render(); }
 }
 
-async function toggle(it, btn) {
-  const s = sess(); if (!s) return;
-  const adding = !inList(it);
-  const before = myList.slice();
+async function toggleList(it) {
+  const adding = !inList(it), before = myList.slice();
   myList = adding ? [it].concat(myList) : myList.filter(x => keyOf(x) !== keyOf(it));
   S.set("list", myList); paintCount(); paintAdds();
   toast(adding ? T("Added to My List") : T("Removed from My List"), T("Shows up on the TV within a minute."));
-  try {
-    await tm("POST", `/account/${s.account}/watchlist`, { session_id: s.id }, { media_type: it.type, media_id: it.id, watchlist: adding });
-  } catch (e) {
-    myList = before; S.set("list", myList); paintCount(); paintAdds();
-    toast(T("Couldn't update the list."));
-  }
+  try { await Sync.setWatchlist(it.type, it.id, adding); }
+  catch (e) { myList = before; S.set("list", myList); paintCount(); paintAdds(); toast(T("Couldn't save. Check your connection.")); }
 }
 
-/* sign-in: TMDB sends you back here with ?request_token=…&approved=true */
+/* sign-in: TMDB sends you back here after you press Approve */
 async function signIn() {
-  const j = await tm("GET", "/authentication/token/new", { nocache: 1 });
-  const back = location.origin + location.pathname;
-  location.href = "https://www.themoviedb.org/authenticate/" + j.request_token + "?redirect_to=" + encodeURIComponent(back);
+  const t = await Sync.startLogin(location.origin + location.pathname);
+  S.set("pending", t.token);
+  location.href = t.url;
 }
-async function finishSignIn() {
-  const q = new URLSearchParams(location.search);
-  const tok = q.get("request_token");
-  if (!tok) return null;
-  history.replaceState(null, "", location.pathname);
-  if (q.get("denied") || q.get("approved") !== "true") return T("Sign-in was cancelled.");
-  try {
-    const j = await tm("POST", "/authentication/session/new", {}, { request_token: tok });
-    const a = await tm("GET", "/account", { session_id: j.session_id, nocache: 1 });
-    S.set("session", { id: j.session_id, account: a.id, username: a.username || a.name || "" });
-    return null;
-  } catch (e) { return T("Couldn't sign in. Try again."); }
+async function finishPending() {
+  const t = S.get("pending", null);
+  if (!t) return null;
+  S.set("pending", null);
+  history.replaceState(null, "", location.pathname + (new URLSearchParams(location.search).get("tv") ? location.search : ""));
+  try { await Sync.finishLogin(t); S.set("session", null); return null; }
+  catch (e) { return e.status === 401 ? T("Sign-in was cancelled.") : T("Couldn't sign in. Try again."); }
 }
 
 /* search ranking: popular, well-known titles first */
@@ -287,16 +344,23 @@ function toast(msg, sub) {
 }
 const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-const items = {};   // id -> item, for click handlers
+const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.5 2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8L2.2 9.5l6.9-.7z"/></svg>';
+const items = {};
 const reg = it => { items[keyOf(it)] = it; return keyOf(it); };
-const sub = it => [it.type === "tv" ? T("Serie") : T("Film"), it.year, it.rating ? "★ " + (lang() === "no" ? String(it.rating.toFixed(1)).replace(".", ",") : it.rating.toFixed(1)) : ""].filter(Boolean).join(" · ");
+function seenLabel(it) {
+  if (!Sync.signedIn()) return "";
+  if (Sync.isSeen(it.type, it.id)) return `<span class="seenbadge">✓ ${esc(T("Seen"))}</span>`;
+  if (it.type === "tv") { const n = Sync.seenCount(it.id); if (n) return `<span class="seenbadge">✓ ${n}</span>`; }
+  return "";
+}
+const sub = it => [it.type === "tv" ? T("Serie") : T("Film"), it.year, it.rating ? "★ " + num(it.rating.toFixed(1)) : ""].filter(Boolean).join(" · ");
 function addBtn(it) {
   const on = inList(it);
-  return `<button class="add${on ? " on" : ""}" data-add="${esc(reg(it))}" aria-label="${esc(on ? T("In My List") : T("Add to My List"))}" aria-pressed="${on}">${on ? CHECK : PLUS}</button>`;
+  return `<button class="add${on ? " on" : ""}" data-add="${esc(reg(it))}" aria-label="${esc(T("My List "))}" aria-pressed="${on}">${on ? CHECK : PLUS}</button>`;
 }
 function row(it) {
   return `<div class="item"><button class="thumb" data-open="${esc(reg(it))}" style="${it.poster ? `background-image:url('${esc(it.poster)}')` : ""}" aria-label="${esc(it.title)}">${it.poster ? "" : esc(it.title)}</button>
-    <div class="txt" data-open="${esc(keyOf(it))}"><div class="t">${esc(it.title)}</div><div class="s">${esc(sub(it))}</div><div class="logos" data-logos="${esc(keyOf(it))}"></div></div>${addBtn(it)}</div>`;
+    <div class="txt" data-open="${esc(keyOf(it))}"><div class="t">${esc(it.title)}</div><div class="s">${esc(sub(it))}${seenLabel(it)}</div><div class="logos" data-logos="${esc(keyOf(it))}"></div></div>${addBtn(it)}</div>`;
 }
 function strip(list) {
   return `<div class="strip">${list.slice(0, 10).map((it, i) => `<button class="rank${i >= 9 ? " two" : ""}" data-open="${esc(reg(it))}" aria-label="${i + 1}. ${esc(it.title)}"><span class="num">${i + 1}</span><span class="p" style="${it.poster ? `background-image:url('${esc(it.poster)}')` : ""}"></span></button>`).join("")}</div>`;
@@ -305,8 +369,8 @@ function paintAdds() {
   document.querySelectorAll("[data-add]").forEach(b => {
     const it = items[b.dataset.add]; if (!it) return;
     const on = inList(it);
-    b.classList.toggle("on", on); b.innerHTML = on ? CHECK : PLUS; b.setAttribute("aria-pressed", on);
-    if (b.classList.contains("btn")) b.innerHTML = (on ? CHECK : PLUS) + " " + esc(on ? T("In My List") : T("Add to My List"));
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    b.innerHTML = b.classList.contains("btn") ? (on ? CHECK : PLUS) + esc(T("My List ")) : (on ? CHECK : PLUS);
   });
 }
 function paintCount() {
@@ -314,40 +378,127 @@ function paintCount() {
   lt.innerHTML = esc(T("My List")) + (myList.length ? `<span class="count">${myList.length}</span>` : "");
 }
 
+/* ---------------- score picker ---------------- */
+function askScore(title, target, done) {
+  const cur = Sync.getScore(target);
+  const p = $("picker");
+  p.innerHTML = `<h3>${esc(T("Score for {0}", title))}</h3><div class="scores">${[1,2,3,4,5,6,7,8,9,10].map(v => `<button data-v="${v}" class="${Math.round(cur) === v ? "on" : ""}">${v}</button>`).join("")}</div>
+    <div style="display:flex;gap:8px">${cur ? `<button class="btn" data-v="0" style="flex:1">${esc(T("Remove score"))}</button>` : ""}<button class="btn" data-v="-1" style="flex:1">${esc(T("Cancel"))}</button></div>`;
+  p.classList.add("open"); $("scrim").classList.add("open");
+  p.onclick = e => {
+    const b = e.target.closest("[data-v]"); if (!b) return;
+    const v = +b.dataset.v; closePicker();
+    if (v < 0) return;
+    Sync.setScore(target, v || null).then(() => { toast(v ? T("Score saved") + " · " + v : T("Score removed")); done && done(); }, () => { toast(T("Couldn't save. Check your connection.")); done && done(); });
+    done && done(v || null);
+  };
+}
+function closePicker() { $("picker").classList.remove("open"); $("scrim").classList.remove("open"); }
+$("scrim").onclick = closePicker;
+
+/* ---------------- notifications ---------------- */
+async function notes() { return (await idb.get("notifs")) || []; }
+async function paintBell() {
+  const n = (await notes()).filter(x => !x.read).length, c = $("bellcount");
+  c.textContent = n > 9 ? "9+" : n; c.classList.toggle("hidden", !n);
+}
+function followed() {
+  const shows = {};
+  myList.forEach(it => { if (it.type === "tv") shows[it.id] = { id: it.id, title: it.title, poster: it.posterPath }; });
+  const sm = Sync.seenMap();
+  Object.keys(sm).forEach(k => { if (k.startsWith("tv:")) { const id = +k.slice(3); shows[id] = shows[id] || { id, title: sm[k].title, poster: sm[k].poster }; } });
+  return Object.values(shows);
+}
+// the service worker uses this to check in the background
+async function shareWithWorker() { await idb.set("cfg", { token: token(), lang: tmdbLang(), shows: followed() }); }
+function noteText(n) {
+  if (n.kind === "episode") return [T("New episode"), T("Season {0}, episode {1} is out", n.s, n.e)];
+  if (n.kind === "season-soon") return [T("New season"), T("Season {0} starts {1}", n.s, fmtDate(n.date))];
+  return [T("New season"), T("Season {0} is out", n.s)];
+}
+let checking = false;
+async function checkNotifs() {
+  if (!Sync.signedIn() || checking) return;
+  const last = S.get("lastCheck", 0);
+  if (Date.now() - last < 3 * 3600e3) return paintBell();
+  checking = true;
+  try {
+    const r = await Sync.checkNew(followed(), (await idb.get("known")) || null, today());
+    await idb.set("known", r.known);
+    S.set("lastCheck", Date.now());
+    if (r.notes.length) {
+      const all = r.notes.map(n => Object.assign(n, { ts: Date.now(), read: false })).concat(await notes()).slice(0, 60);
+      await idb.set("notifs", all);
+      toast(T("{0} new episodes or seasons", r.notes.length));
+    }
+  } catch (e) {}
+  checking = false;
+  paintBell();
+}
+async function notifView() {
+  const all = await notes();
+  view.innerHTML = `<h1>${esc(T("Notifications"))}</h1>` + (all.length ? `<div class="list">${all.map(n => {
+    const [a, b] = noteText(n);
+    return `<button class="note${n.read ? "" : " unread"}" data-note="${n.tv}"><span class="thumb" style="${n.poster ? `background-image:url('${IMG}w185${esc(n.poster)}')` : ""}"></span><span style="text-align:left"><b>${esc(n.title)}</b><span>${esc(a)} · ${esc(b)}</span></span></button>`;
+  }).join("")}</div>` : `<div class="empty">${esc(T("No notifications yet. New episodes and seasons of series on My List or that you've watched show up here."))}</div>`);
+  view.querySelectorAll("[data-note]").forEach(b => b.onclick = () => openById("tv", +b.dataset.note));
+  await idb.set("notifs", all.map(n => Object.assign(n, { read: true })));
+  paintBell();
+}
+async function enableNotifs(out) {
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) { out.textContent = T("This browser can't show notifications."); return; }
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") { out.textContent = T("Notifications are blocked in your browser settings."); return; }
+  const reg = await navigator.serviceWorker.register("sw.js");
+  await navigator.serviceWorker.ready;
+  await shareWithWorker();
+  let background = false;
+  try {
+    if ("periodicSync" in reg) {
+      const st = await navigator.permissions.query({ name: "periodic-background-sync" });
+      if (st.state === "granted") { await reg.periodicSync.register("btv-check", { minInterval: 12 * 3600e3 }); background = true; }
+    }
+  } catch (e) {}
+  S.set("notifsOn", true);
+  out.textContent = background ? T("Notifications are on. Chrome checks for new episodes in the background, usually about once a day.")
+    : T("Notifications are on while the app is open. For background checks, add Bellas TV to your home screen and open it from there.");
+}
+
 /* ---------------- views ---------------- */
-let tab = S.get("tab", "home"), query = "", searchSeq = 0;
+let tab = S.get("tab", "home"), query = "", searchSeq = 0, listFilter = "all";
 const view = $("view");
 
 function setupView(errMsg) {
-  const hasKey = !!key();
-  view.innerHTML = `<h1>${esc(T("Welcome"))}</h1><p>${esc(T("Manage what's on My List on the TV from your phone."))}</p>
+  const tk = token(), hasToken = tk.length > 40;
+  const note = S.get("session", null) && !Sync.signedIn() ? `<div class="card" style="margin-top:14px;border-color:var(--accent)"><p style="margin:0;color:var(--text)">${esc(T("Bellas TV has new features — sign in again to turn on Seen and Scores."))}</p></div>` : "";
+  view.innerHTML = `<h1>${esc(T("Welcome"))}</h1><p>${esc(T("Manage what's on My List on the TV from your phone."))}</p>${note}
   <div class="card" style="margin-top:18px">
-    <h2 style="margin-top:0">${esc(T("Step 1: your TMDB key"))}</h2>
-    <p>${esc(T("Open themoviedb.org → Settings → API and copy the short API Key. It's only saved on this phone."))} <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a></p>
-    <form id="keyform" style="display:flex;gap:10px;flex-wrap:wrap"><input class="field" id="keyin" style="flex:1 1 220px" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(T("Paste API key"))}" value="${esc(key())}"><button class="btn${hasKey ? "" : " primary"}">${esc(T("Save key"))}</button></form>
+    <h2 style="margin-top:0">${esc(T("Step 1: your TMDB token"))}</h2>
+    <p>${esc(T("Open themoviedb.org → Settings → API and copy the long API Read Access Token. It's only saved on this phone."))} <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a></p>
+    <form id="keyform" style="display:flex;gap:10px;flex-wrap:wrap"><input class="field" id="keyin" style="flex:1 1 220px" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(T("Paste API Read Access Token"))}" value="${esc(hasToken ? tk : "")}"><button class="btn${hasToken ? "" : " primary"}">${esc(T("Save"))}</button></form>
     <p id="keyerr" class="err" style="margin:10px 0 0"></p>
   </div>
-  <div class="card" style="margin-top:14px;${hasKey ? "" : "opacity:.45"}">
+  <div class="card" style="margin-top:14px;${hasToken ? "" : "opacity:.45"}">
     <h2 style="margin-top:0">${esc(T("Step 2: sign in"))}</h2>
     <p>${esc(T("Sign in to TMDB with the same account you connected on the TV. You'll come straight back here."))}</p>
-    <button class="btn primary block" id="signin" ${hasKey ? "" : "disabled"}>${esc(T("Sign in with TMDB"))}</button>
+    <button class="btn primary block" id="signin" ${hasToken ? "" : "disabled"}>${esc(T("Sign in with TMDB"))}</button>
     <p class="err" style="margin:10px 0 0">${esc(errMsg || "")}</p>
   </div>`;
   $("keyform").onsubmit = async e => {
     e.preventDefault();
     const v = $("keyin").value.trim(); if (!v) return;
-    const old = key(); S.set("key", v);
-    try { await tm("GET", "/configuration", { nocache: 1 }); setupView(); }
-    catch (err) { S.set("key", old); $("keyerr").textContent = T("That key wasn't accepted."); }
+    if (v.length <= 40) { $("keyerr").textContent = T("That's the short API key. Seen and Scores need the long API Read Access Token."); return; }
+    const old = S.get("token", ""); S.set("token", v);
+    try { await tm("GET", "/configuration", { t: Date.now() }); setupView(); }
+    catch (err) { S.set("token", old); $("keyerr").textContent = T("That token wasn't accepted."); }
   };
-  if (hasKey) $("signin").onclick = () => { $("signin").textContent = T("Signing in…"); signIn().catch(() => setupView(T("Couldn't sign in. Try again."))); };
+  if (hasToken) $("signin").onclick = () => { $("signin").textContent = T("Signing in…"); signIn().catch(() => setupView(T("Couldn't sign in. Try again."))); };
 }
 
 async function homeView() {
   view.innerHTML = `<h2 style="margin-top:4px">${esc(T("Top 10 in {0}", regionName()))}</h2><div id="t1"><div class="spin"></div></div>
   <h2>${esc(T("Top 10 worldwide"))}</h2><div id="t2"><div class="spin"></div></div>
   <h2>${esc(T("New to stream"))}</h2><div id="t3" class="list"><div class="spin"></div></div>`;
-  const today = new Date().toISOString().slice(0, 10);
   const p = { watch_region: region(), with_watch_monetization_types: "flatrate|free|ads", sort_by: "popularity.desc", "vote_count.gte": 30 };
   try {
     const [tv, mv] = await Promise.all([tm("GET", "/discover/tv", p), tm("GET", "/discover/movie", p)]);
@@ -356,10 +507,11 @@ async function homeView() {
   try { $("t2").innerHTML = strip(listOf(await tm("GET", "/trending/all/day")).filter(x => x.poster)); } catch (e) { $("t2").innerHTML = ""; }
   try {
     const d = new Date(); d.setDate(d.getDate() - 120);
+    const iso = x => x.toISOString().slice(0, 10);
     const [a, b] = await Promise.all([
-      tm("GET", "/discover/movie", Object.assign({}, p, { "primary_release_date.gte": d.toISOString().slice(0, 10), "primary_release_date.lte": today })),
-      tm("GET", "/discover/tv", Object.assign({}, p, { "air_date.gte": new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), "air_date.lte": today }))]);
-    const mix = []; const A = listOf(a, "movie"), B = listOf(b, "tv");
+      tm("GET", "/discover/movie", Object.assign({}, p, { "primary_release_date.gte": iso(d), "primary_release_date.lte": today() })),
+      tm("GET", "/discover/tv", Object.assign({}, p, { "air_date.gte": iso(new Date(Date.now() - 30 * 864e5)), "air_date.lte": today() }))]);
+    const mix = [], A = listOf(a, "movie"), B = listOf(b, "tv");
     for (let i = 0; i < 6; i++) { if (B[i]) mix.push(B[i]); if (A[i]) mix.push(A[i]); }
     $("t3").innerHTML = mix.map(row).join("");
   } catch (e) { $("t3").innerHTML = ""; }
@@ -410,24 +562,40 @@ async function addLogos(it) {
 }
 
 function listView() {
-  view.innerHTML = `<h1>${esc(T("My List"))}</h1>` + (myList.length
-    ? `<div class="list">${myList.map(row).join("")}</div>`
+  const seenIt = it => Sync.isSeen(it.type, it.id);
+  const shown = myList.filter(it => listFilter === "all" || (listFilter === "seen" ? seenIt(it) : !seenIt(it)));
+  view.innerHTML = `<h1>${esc(T("My List"))}</h1>` + (Sync.signedIn() && myList.length ? `<div class="seg">${[["all", "All"], ["unseen", "Not seen"], ["seen", "Seen"]].map(([k, l]) => `<button class="chip${listFilter === k ? " on" : ""}" data-filter="${k}">${esc(T(l))}</button>`).join("")}</div>` : "") + (shown.length
+    ? `<div class="list">${shown.map(row).join("")}</div>`
     : `<div class="empty">${esc(T("Your list is empty. Search for something and tap + to add it."))}</div>`);
+  view.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { listFilter = b.dataset.filter; listView(); });
 }
 
+/* ---------------- title sheet: details, seen, score, episodes ---------------- */
+const sheetOpen = () => $("sheet").classList.contains("open");
+async function openById(type, id) {
+  try { const d = await tm("GET", `/${type}/${id}`); openSheet(norm(d, type)); } catch (e) {}
+}
 async function openSheet(it) {
-  const sh = $("sheet");
+  reg(it);
+  const sh = $("sheet"), signed = Sync.signedIn();
   sh.innerHTML = `<div class="hero" style="${it.backdrop ? `background-image:url('${esc(it.backdrop)}')` : ""}"><button class="icon-btn close" id="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="body"><h1>${esc(it.title)}</h1><div class="meta" id="meta">${esc(sub(it))}</div>
-  <button class="btn ${inList(it) ? "" : "primary"} block" data-add="${esc(reg(it))}">${inList(it) ? CHECK : PLUS} ${esc(inList(it) ? T("In My List") : T("Add to My List"))}</button>
+  <div class="actions">
+    <button class="btn ${inList(it) ? "on" : ""}" data-add="${esc(keyOf(it))}">${inList(it) ? CHECK : PLUS}${esc(T("My List "))}</button>
+    ${signed ? `<button class="btn" id="seenbtn"></button><button class="btn" id="scorebtn"></button>` : ""}
+  </div>
+  <div class="progress" id="prog"></div>
   <p style="margin-top:18px;color:rgba(246,243,238,.85)" id="ov">${esc(it.overview)}</p>
-  <h2>${esc(T("Where to watch in {0}", regionName()))}</h2><div class="where" id="where"><div class="spin" style="margin:10px 0"></div></div></div>`;
+  <h2>${esc(T("Where to watch in {0}", regionName()))}</h2><div class="where" id="where"><div class="spin" style="margin:10px 0"></div></div>
+  <div id="seasonsbox"></div></div>`;
+  paintAdds();
   sh.classList.add("open"); sh.scrollTop = 0;
   document.body.style.overflow = "hidden";
   $("close").onclick = closeSheet;
   history.pushState({ sheet: 1 }, "");
+  let d = {};
   try {
-    const d = await tm("GET", `/${it.type}/${it.id}`);
+    d = await tm("GET", `/${it.type}/${it.id}`);
     const extra = [];
     if (it.type === "movie" && d.runtime) extra.push(Math.floor(d.runtime / 60) + (lang() === "no" ? " t " : "h ") + (d.runtime % 60) + (lang() === "no" ? " min" : "m"));
     if (it.type === "tv" && d.number_of_seasons) extra.push(d.number_of_seasons + " " + T(d.number_of_seasons === 1 ? "season" : "seasons"));
@@ -435,7 +603,82 @@ async function openSheet(it) {
     $("meta").textContent = [sub(it)].concat(extra).join(" · ");
     if (!it.overview && d.overview) $("ov").textContent = d.overview;
     if (!d.overview && !it.overview && tmdbLang() !== "en-US") { const en = await tm("GET", `/${it.type}/${it.id}`, { language: "en-US" }); $("ov").textContent = en.overview || ""; }
+    if (!it.posterPath && d.poster_path) it.posterPath = d.poster_path;
   } catch (e) {}
+  const seasons = (d.seasons || []).filter(x => x.season_number > 0 && x.episode_count > 0);
+  const counts = {}; let total = 0;
+  seasons.forEach(x => { counts[x.season_number] = x.episode_count; total += x.episode_count; });
+  if (signed) {
+    const paint = () => {
+      const on = Sync.isSeen(it.type, it.id), v = Sync.getScore({ kind: it.type, id: it.id });
+      $("seenbtn").className = "btn" + (on ? " on" : ""); $("seenbtn").innerHTML = CHECK + esc(on ? T("Seen ✓") : T("Seen"));
+      $("scorebtn").className = "btn" + (v ? " on" : ""); $("scorebtn").innerHTML = STAR + esc(v ? String(v) : T("Score"));
+      if (it.type === "tv" && total) {
+        const n = on ? total : Math.min(Sync.seenCount(it.id), total);
+        $("prog").innerHTML = n ? esc(T("Seen {0} of {1} episodes", n, total)) + `<div class="bar"><i style="width:${Math.round(100 * n / total)}%"></i></div>` : "";
+      }
+    };
+    paint();
+    $("seenbtn").onclick = () => {
+      const on = !Sync.isSeen(it.type, it.id);
+      (it.type === "tv" ? Sync.setShowSeen(it.id, on, meta(it), counts) : Sync.setMovieSeen(it.id, on, meta(it)))
+        .catch(() => { toast(T("Couldn't save. Check your connection.")); paint(); paintEps && paintEps(); });
+      toast(on ? T("Marked as seen") : T("No longer marked as seen"));
+      paint(); paintEps && paintEps();
+    };
+    $("scorebtn").onclick = () => askScore(it.title, { kind: it.type, id: it.id }, v => {
+      if (v && it.type === "movie" && !Sync.isSeen("movie", it.id)) Sync.setMovieSeen(it.id, true, meta(it)).catch(() => {});
+      paint();
+    });
+    var paintEps = null;
+    if (it.type === "tv" && seasons.length) {
+      const box = $("seasonsbox");
+      box.innerHTML = `<h2>${esc(T("Seasons"))}</h2><div class="chips" id="schips">${seasons.map(x => `<button class="chip" data-season="${x.season_number}">${esc(T("Season {0}", x.season_number))}</button>`).join("")}</div><div id="epsbox"></div>`;
+      let cur = 0;
+      const pick = async n => {
+        cur = n;
+        box.querySelectorAll("[data-season]").forEach(c => c.classList.toggle("on", +c.dataset.season === n));
+        $("epsbox").innerHTML = '<div class="spin"></div>';
+        let sea;
+        try { sea = await tm("GET", `/tv/${it.id}/season/${n}`); } catch (e) { $("epsbox").innerHTML = ""; return; }
+        if (cur !== n) return;
+        const eps = (sea.episodes || []).map(e => ({ n: e.episode_number, name: e.name, date: e.air_date || "", runtime: e.runtime }));
+        const aired = eps.filter(e => e.date && e.date <= today()).map(e => e.n);
+        $("epsbox").innerHTML = (aired.length ? `<button class="btn block" id="wholeseason" style="margin-top:10px"></button>` : "") +
+          `<div class="eps">${eps.map(e => { const fut = !e.date || e.date > today(); return `<div class="ep${fut ? " future" : ""}"><div class="et"><b>${e.n}. ${esc(e.name)}</b><span>${fut ? esc(T("Coming {0}", fmtDate(e.date))) : esc(fmtDate(e.date))}${e.runtime ? " · " + e.runtime + " min" : ""}</span></div>${fut ? "" : `<button class="mini" data-epscore="${e.n}" aria-label="${esc(T("Score"))}"></button><button class="mini" data-epseen="${e.n}" aria-label="${esc(T("Seen"))}"></button>`}</div>`; }).join("")}</div>`;
+        paintEps = () => {
+          $("epsbox").querySelectorAll("[data-epseen]").forEach(b => { const on = Sync.episodeSeen(it.id, n, +b.dataset.epseen); b.classList.toggle("on", on); b.innerHTML = CHECK; b.setAttribute("aria-pressed", on); });
+          $("epsbox").querySelectorAll("[data-epscore]").forEach(b => { const v = Sync.getScore({ kind: "ep", tv: it.id, s: n, e: +b.dataset.epscore }); b.classList.toggle("on", !!v); b.innerHTML = v ? String(v) : STAR; });
+          const w = $("wholeseason");
+          if (w) { const all = aired.every(e => Sync.episodeSeen(it.id, n, e)); w.className = "btn block" + (all ? " primary" : ""); w.textContent = all ? T("Season seen ✓") : "✓ " + T("Whole season"); }
+          paint();
+        };
+        paintEps();
+        $("epsbox").onclick = e => {
+          const s1 = e.target.closest("[data-epseen]"), s2 = e.target.closest("[data-epscore]");
+          if (s1) {
+            const ep = +s1.dataset.epseen, on = !Sync.episodeSeen(it.id, n, ep);
+            Sync.setEpisodes(it.id, n, [ep], on, meta(it), total).catch(() => { toast(T("Couldn't save. Check your connection.")); paintEps(); });
+            paintEps();
+          } else if (s2) {
+            const ep = +s2.dataset.epscore;
+            askScore(it.title + " · " + n + "x" + ep, { kind: "ep", tv: it.id, s: n, e: ep }, v => {
+              if (v && !Sync.episodeSeen(it.id, n, ep)) Sync.setEpisodes(it.id, n, [ep], true, meta(it), total).catch(() => {});
+              paintEps();
+            });
+          } else if (e.target.closest("#wholeseason")) {
+            const on = !aired.every(x => Sync.episodeSeen(it.id, n, x));
+            Sync.setEpisodes(it.id, n, aired, on, meta(it), total).catch(() => { toast(T("Couldn't save. Check your connection.")); paintEps(); });
+            paintEps();
+          }
+        };
+      };
+      box.querySelectorAll("[data-season]").forEach(c => c.onclick = () => pick(+c.dataset.season));
+      // start on the first season that isn't fully seen
+      const firstOpen = seasons.find(x => { for (let e = 1; e <= x.episode_count; e++) if (!Sync.episodeSeen(it.id, x.season_number, e)) return true; return false; });
+      pick((firstOpen || seasons[0]).season_number);
+    }
+  }
   try {
     const ps = await providers(it);
     $("where").innerHTML = ps.length ? ps.map(p => `<div class="w"><span class="logo" style="${p.logo ? `background-image:url('${esc(p.logo)}')` : ""}"></span>${esc(p.name)} <span>${esc(T(p.label))}</span></div>`).join("")
@@ -444,24 +687,28 @@ async function openSheet(it) {
 }
 function closeSheet(fromPop) {
   const sh = $("sheet"); if (!sh.classList.contains("open")) return;
-  sh.classList.remove("open"); document.body.style.overflow = "";
+  sh.classList.remove("open"); document.body.style.overflow = ""; closePicker();
   if (fromPop !== true && history.state && history.state.sheet) history.back();
+  if (tab === "list") listView(); else document.querySelectorAll(".item").length && (tab === "search" ? runSearch() : null);
 }
 window.addEventListener("popstate", () => closeSheet(true));
 
 function settingsView() {
-  const s = sess();
+  const a = Sync.acct();
   view.innerHTML = `<h1>${esc(T("Settings"))}</h1>
   <h2>${esc(T("Language"))}</h2><div class="chips">${[["no", "Norsk"], ["en", "English"]].map(([k, n]) => `<button class="chip${lang() === k ? " on" : ""}" data-lang="${k}">${n}</button>`).join("")}</div>
   <h2>${esc(T("Country"))}</h2><div class="chips">${Object.keys(REGIONS).map(k => `<button class="chip${region() === k ? " on" : ""}" data-region="${k}">${esc(REGIONS[k][lang() === "no" ? 1 : 0])}</button>`).join("")}</div>
-  <h2>TMDB</h2><p>${s ? esc(T("Signed in as {0}", s.username)) : ""}</p>
-  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="signout">${esc(T("Sign out"))}</button><button class="btn" id="chkey">${esc(T("Change key"))}</button></div>
+  <h2>${esc(T("Notifications on this phone"))}</h2><button class="btn" id="notifon">${esc(T("Turn on notifications"))}</button><p id="notifout" style="margin-top:10px"></p>
+  <h2>TMDB</h2><p>${a ? esc(T("Signed in as {0}", a.username)) : ""}</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="signout">${esc(T("Sign out"))}</button><button class="btn" id="chkey">${esc(T("Change token"))}</button></div>
   <p class="faint" style="font-size:13px;margin-top:28px">This product uses the TMDB API but is not endorsed or certified by TMDB. Where-to-watch data by JustWatch.</p>
   <button class="btn primary block" id="done" style="margin-top:14px">${esc(T("Done"))}</button>`;
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { S.set("lang", b.dataset.lang); for (const k in cache) delete cache[k]; applyLang(); settingsView(); });
   view.querySelectorAll("[data-region]").forEach(b => b.onclick = () => { S.set("region", b.dataset.region); settingsView(); });
-  $("signout").onclick = () => { const s2 = sess(); if (s2) tm("DELETE", "/authentication/session", {}, { session_id: s2.id }).catch(() => {}); S.set("session", null); S.set("list", []); myList = []; render(); };
-  $("chkey").onclick = () => { S.set("session", null); setupView(); };
+  $("notifon").onclick = () => enableNotifs($("notifout"));
+  if (S.get("notifsOn", false) && window.Notification && Notification.permission === "granted") enableNotifs($("notifout"));
+  $("signout").onclick = () => { Sync.logout(); S.set("list", []); myList = []; render(); };
+  $("chkey").onclick = () => { Sync.logout(); S.set("token", ""); setupView(); };
   $("done").onclick = () => render();
 }
 
@@ -469,13 +716,15 @@ function applyLang() {
   document.documentElement.lang = lang() === "no" ? "nb" : "en";
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = T(e.dataset.t));
   $("gear").setAttribute("aria-label", T("Settings"));
+  $("bell").setAttribute("aria-label", T("Notifications"));
   paintCount();
 }
 
 function render() {
   applyLang();
-  const ready = key() && sess();
+  const ready = Sync.signedIn();
   $("tabs").classList.toggle("hidden", !ready);
+  $("bell").classList.toggle("hidden", !ready);
   if (!ready) return setupView();
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   window.scrollTo(0, 0);
@@ -485,22 +734,29 @@ function render() {
 /* one click handler for the whole page */
 document.addEventListener("click", e => {
   const add = e.target.closest("[data-add]");
-  if (add) { const it = items[add.dataset.add]; if (it) toggle(it, add); return; }
+  if (add) { const it = items[add.dataset.add]; if (it) toggleList(it); return; }
   const open = e.target.closest("[data-open]");
   if (open) { const it = items[open.dataset.open]; if (it) { if (tab === "search") saveRecent(); openSheet(it); } return; }
   const tb = e.target.closest("[data-tab]");
-  if (tb) { tab = tb.dataset.tab; S.set("tab", tab); render(); if (tab === "list") loadList(); return; }
+  if (tb) { tab = tb.dataset.tab; S.set("tab", tab); render(); if (tab === "list") loadAll(); return; }
   const chip = e.target.closest("[data-q]");
   if (chip) { query = chip.dataset.q; searchView(); return; }
-  if (e.target.closest("#gear")) { if (key() && sess()) settingsView(); else setupView(); }
+  if (e.target.closest("#gear")) { if (Sync.signedIn()) settingsView(); else setupView(); return; }
+  if (e.target.closest("#bell")) { notifView(); document.querySelectorAll(".tab").forEach(b => b.classList.remove("on")); }
 });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && sess()) loadList(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadAll(); });
 
 (async () => {
-  const err = await finishSignIn();
+  const err = await finishPending();
   if (err) { render(); setupView(err); return; }
   render();
-  if (sess()) loadList();
+  paintBell();
+  if (Sync.signedIn()) {
+    loadAll();
+    if (S.get("notifsOn", false) && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+    const tvId = new URLSearchParams(location.search).get("tv");
+    if (tvId) { history.replaceState(null, "", location.pathname); openById("tv", +tvId); }
+  }
 })();
 }
 </script>
